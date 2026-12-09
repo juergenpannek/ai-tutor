@@ -1,0 +1,4 @@
+interface:
+  display_name: "{{display_name}}"
+  short_description: "Fragen ausschließlich aus den Kursunterlagen beantworten"
+  default_prompt: "Nutze ${{slug}}, um meine Frage ausschließlich anhand der Kursunterlagen mit genauer Fundstelle zu beantworten."

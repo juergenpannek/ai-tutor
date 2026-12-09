@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#003851"/>
+      <stop offset="0.55" stop-color="#15374d"/>
+      <stop offset="1" stop-color="#0a2230"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.12" r="0.5">
+      <stop offset="0" stop-color="#d5ca42" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#d5ca42" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="body" cx="0.45" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#e6dc5c"/>
+      <stop offset="1" stop-color="#c2b631"/>
+    </radialGradient>
+  </defs>
+
+  <!-- background -->
+  <rect width="192" height="192" rx="40" fill="url(#bg)"/>
+  <rect width="192" height="192" rx="40" fill="url(#glow)"/>
+
+  <!-- small stars -->
+  <circle cx="30" cy="34" r="2" fill="#ffffff" opacity="0.7"/>
+  <circle cx="160" cy="58" r="1.6" fill="#ffffff" opacity="0.6"/>
+  <circle cx="22" cy="96" r="1.4" fill="#ffffff" opacity="0.5"/>
+
+  <!-- ear tufts -->
+  <path d="M52 66 L56 30 L80 54 Z" fill="#c2b631"/>
+  <path d="M140 66 L136 30 L112 54 Z" fill="#c2b631"/>
+
+  <!-- body -->
+  <ellipse cx="96" cy="108" rx="54" ry="62" fill="url(#body)"/>
+
+  <!-- belly with feather marks -->
+  <ellipse cx="96" cy="136" rx="34" ry="30" fill="#f1eab0"/>
+  <g fill="none" stroke="#d6cc6a" stroke-width="2.2" stroke-linecap="round">
+    <path d="M78 122 l5 5 l5 -5"/>
+    <path d="M93 120 l5 5 l5 -5"/>
+    <path d="M108 122 l5 5 l5 -5"/>
+    <path d="M86 132 l5 5 l5 -5"/>
+    <path d="M100 132 l5 5 l5 -5"/>
+  </g>
+
+  <!-- face discs -->
+  <circle cx="73" cy="86" r="25" fill="#f1eab0"/>
+  <circle cx="119" cy="86" r="25" fill="#f1eab0"/>
+
+  <!-- eyes -->
+  <circle cx="73" cy="86" r="16" fill="#ffffff"/>
+  <circle cx="119" cy="86" r="16" fill="#ffffff"/>
+  <circle cx="76" cy="88" r="9" fill="#003851"/>
+  <circle cx="116" cy="88" r="9" fill="#003851"/>
+  <circle cx="79" cy="84" r="3" fill="#ffffff"/>
+  <circle cx="119" cy="84" r="3" fill="#ffffff"/>
+
+  <!-- brows -->
+  <path d="M56 68 Q72 58 89 63" fill="none" stroke="#a89c22" stroke-width="3" stroke-linecap="round"/>
+  <path d="M136 68 Q120 58 103 63" fill="none" stroke="#a89c22" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- beak -->
+  <path d="M89 100 L103 100 L96 113 Z" fill="#be1e3c"/>
+
+  <!-- wings holding the book -->
+  <ellipse cx="48" cy="150" rx="14" ry="20" fill="#a89c22" transform="rotate(-18 48 150)"/>
+  <ellipse cx="144" cy="150" rx="14" ry="20" fill="#a89c22" transform="rotate(18 144 150)"/>
+
+  <!-- open book -->
+  <path d="M44 146 Q70 140 96 152 L96 182 Q70 170 44 176 Z" fill="#ffffff"/>
+  <path d="M148 146 Q122 140 96 152 L96 182 Q122 170 148 176 Z" fill="#f4f6f8"/>
+  <path d="M96 152 L96 182" stroke="#c9d6dc" stroke-width="2"/>
+  <g stroke="#9fb3bf" stroke-width="2" stroke-linecap="round">
+    <path d="M54 155 Q72 151 88 158"/>
+    <path d="M54 163 Q72 159 88 166"/>
+    <path d="M104 158 Q120 151 138 155"/>
+    <path d="M104 166 Q120 159 138 163"/>
+  </g>
+  <!-- bookmark -->
+  <path d="M126 146 L126 168 L131 163 L136 168 L136 145 Z" fill="#be1e3c"/>
+</svg>

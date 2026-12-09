@@ -1,0 +1,4 @@
+interface:
+  display_name: "{{display_name}}"
+  short_description: "Answer questions only from the course materials"
+  default_prompt: "Use ${{slug}} to answer my question only from the course materials, with the exact reference."

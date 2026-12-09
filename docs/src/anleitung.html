@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI-Tutor für die eigene Vorlesung</title>
+<style>
+:root {
+  color-scheme: light;
+  --color-bg: #ffffff;
+  --color-gray-lighter: #f2f2f2;
+  --color-gray-light: #dddddd;
+  --color-text: #000000;
+  --color-text-soft: #333333;
+  --color-accent: #be1e3c;
+  --color-brand-navy: #003851;
+  --color-brand-navy-alt: #15374d;
+  --navy-deep: #0a2230;
+  --color-brand-yellow: #d5ca42;
+  --on-dark: #ffffff;
+  --color-note-bg: #fbe5d6;
+  --color-note-border: #ed7d31;
+  --ok: #1e7d3c;
+  --tldr-bg: #fff7e0;
+  --tldr-label: #7a6600;
+  --example-bg: #0f2a38;
+  --example-text: #eafcff;
+  --cover-subtitle: #e9eef1;
+  --cover-meta: #c9d6dc;
+  --stage-bg: #2b2b2b;
+  --sans: Arial, Helvetica, sans-serif;
+  --mono: "Courier New", Courier, monospace;
+  --radius-card: 14px;
+  --radius-panel: 10px;
+  --radius-block: 6px;
+  --radius-code: 4px;
+  --radius-round: 50%;
+  --shadow-slide: 0 10px 40px rgba(0,0,0,0.35);
+  --focus-ring: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-accent);
+  --gradient: linear-gradient(135deg, var(--color-brand-navy) 0%, var(--color-brand-navy-alt) 55%, var(--navy-deep) 100%);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--stage-bg); color: var(--color-text); font-family: var(--sans); overflow: hidden; }
+
+.skip { position: absolute; left: 12px; top: -60px; z-index: 10; background: var(--color-bg); color: var(--color-text);
+  padding: 8px 14px; border-radius: var(--radius-panel); font-size: 16px; }
+.skip:focus { top: 12px; outline: none; box-shadow: var(--focus-ring); }
+
+/* Buehne: eine Folie, auf das Fenster skaliert */
+.stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+.deck { width: 1280px; height: 720px; flex: none; transform-origin: center center; transform: scale(var(--fit, 1)); position: relative; }
+.slide { position: absolute; inset: 0; width: 1280px; height: 720px; background: var(--color-bg); box-shadow: var(--shadow-slide);
+  overflow: hidden; display: none; flex-direction: column; padding: 46px 60px 92px; font-size: 21.33px; line-height: 1.35; }
+.slide.current { display: flex; }
+
+/* Kopf der Folie */
+.kicker { color: var(--color-accent); font-size: 17.33px; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 6px; }
+.slide h2 { font-size: 38.67px; font-weight: 700; line-height: 1.2; margin: 0 0 22px; white-space: nowrap; }
+.body { flex: 1; min-height: 0; }
+p { margin: 0 0 14px; }
+strong { font-weight: 700; }
+
+/* Fusszeile: Text links, ITL-Logo rechts */
+.foot { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; }
+.foot .txt { position: absolute; left: 60px; top: 0; height: 92px; display: flex; align-items: center;
+  font-size: 14px; color: var(--color-text-soft); }
+.foot .itl { position: absolute; right: 40px; top: 15px; height: 62px; width: auto; }
+
+/* Listen: Aufzaehlungszeichen in Crimson */
+ul { margin: 0 0 14px; padding-left: 1.1em; }
+ul li { margin-bottom: 8px; }
+ul li::marker { color: var(--color-accent); }
+
+/* Code */
+code { font-family: var(--mono); background: var(--color-gray-lighter); border-radius: var(--radius-code); padding: 0 .25em; font-size: .92em; }
+.cmd { font-family: var(--mono); font-size: 20px; line-height: 1.35; background: var(--color-gray-lighter);
+  border-left: 5px solid var(--color-accent); border-radius: var(--radius-block); padding: 12px 18px; margin: 0 0 14px;
+  white-space: pre-wrap; word-break: break-word; }
+.cmd.listing { font-size: 15.5px; line-height: 1.4; }
+.out { font-family: var(--mono); font-size: 15.5px; line-height: 1.4; background: var(--color-gray-lighter);
+  border-left: 5px solid var(--ok); border-radius: var(--radius-block); padding: 12px 18px; margin: 0 0 14px; white-space: pre-wrap; }
+
+/* Tabellen: Kopf in Navy */
+table { width: 100%; border-collapse: collapse; font-size: 16.67px; line-height: 1.35; }
+th { background: var(--color-brand-navy); color: var(--on-dark); font-weight: 700; text-align: left; padding: 8px 12px; }
+td { padding: 7px 12px; border-bottom: 1px solid var(--color-gray-light); vertical-align: top; }
+tbody tr:nth-child(even) td { background: var(--color-gray-lighter); }
+td code { white-space: nowrap; }
+
+/* Karten ohne Schatten, linke Kante in Navy */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: start; }
+.card { background: var(--color-gray-lighter); border-left: 4px solid var(--color-brand-navy); border-radius: var(--radius-card); padding: 18px 22px; }
+.card h3 { font-size: 20px; font-weight: 700; color: var(--color-brand-navy); margin: 0 0 10px; }
+.card ul { margin: 0; }
+.card.navy { background: var(--color-brand-navy); border-left-color: var(--color-brand-yellow); color: var(--on-dark); }
+.card.navy h3 { color: var(--color-brand-yellow); }
+
+/* Hinweiskarte und "Kurz gesagt" */
+.note { background: var(--color-note-bg); border: 1.5px solid var(--color-note-border); border-radius: var(--radius-panel); padding: 12px 18px; font-size: 18px; }
+.note h3 { font-size: 18px; color: var(--color-brand-navy); margin: 0 0 4px; }
+.tldr { background: var(--tldr-bg); border-left: 5px solid var(--color-brand-yellow); border-radius: var(--radius-block); padding: 12px 18px; font-size: 18px; }
+.tldr .label { display: block; font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tldr-label); margin-bottom: 2px; }
+.done { margin-top: auto; }
+
+/* Beispiel-Prompt */
+.prompt { background: var(--example-bg); border-left: 4px solid var(--color-brand-yellow); border-radius: var(--radius-block); padding: 12px 18px; }
+.prompt .label { display: block; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--color-brand-yellow); margin-bottom: 6px; }
+.prompt .text { font-family: var(--mono); font-size: 14.67px; line-height: 1.3; color: var(--example-text); }
+
+/* Nummern als Strukturmarken in Navy */
+.num { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: var(--radius-round);
+  background: var(--color-brand-navy); color: var(--on-dark); font-weight: 700; font-size: 19px; flex: none; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 30px; }
+.steps .card { display: flex; gap: 14px; align-items: center; font-size: 19px; line-height: 1.25; min-height: 92px; }
+ol.big { list-style: none; padding: 0; margin: 0; }
+ol.big li { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 14px; }
+ol.big li .num { margin-top: -4px; }
+h2 .num { width: 44px; height: 44px; font-size: 22px; margin-right: 12px; position: relative; top: -4px; }
+
+/* Ablauf als Karten mit Textpfeilen */
+.flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; gap: 14px; align-items: center; }
+.flow .stack { display: grid; gap: 12px; }
+.flow .card { padding: 14px 18px; font-size: 17px; line-height: 1.3; }
+.flow .card h3 { font-size: 18px; margin: 0 0 4px; }
+.arrow { color: var(--color-accent); font-size: 34px; font-weight: 700; }
+
+/* Titel- und Schlussfolie auf dem Verlauf */
+.slide.cover { background: var(--gradient); color: var(--on-dark); padding: 70px 70px 92px; justify-content: flex-end; }
+.slide.cover::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 88% 8%, rgba(213,202,66,.18), transparent 42%),
+              radial-gradient(circle at 8% 96%, rgba(190,30,60,.25), transparent 45%); }
+.cover > * { position: relative; }
+.cover .ckicker { color: var(--color-brand-yellow); font-size: 20px; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 14px; }
+.cover h1 { font-size: 53.33px; line-height: 1.15; font-weight: 700; margin: 0 0 18px; max-width: 980px; }
+.cover.end h1 { font-size: 42.67px; }
+.cover .sub { font-size: 24px; color: var(--cover-subtitle); margin: 0 0 22px; max-width: 980px; }
+.cover .meta { font-size: 16.67px; color: var(--cover-meta); margin: 0 0 40px; }
+.cover .foot { position: absolute; }
+.cover .foot .txt { color: var(--on-dark); }
+
+/* Navigation */
+.pill { position: fixed; right: 18px; bottom: 18px; display: flex; align-items: center; gap: 10px; z-index: 5;
+  background: var(--color-bg); border-radius: 20px; padding: 6px 8px; font-size: 14px; color: var(--color-text-soft); }
+.pill button { width: 28px; height: 28px; border-radius: var(--radius-round); border: 0; background: var(--color-accent); color: var(--on-dark);
+  font-size: 16px; line-height: 1; cursor: pointer; font-family: var(--sans); }
+.pill button:hover { background: var(--color-brand-navy); }
+.pill button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.pill button:disabled { opacity: .45; cursor: default; }
+@media (forced-colors: active) {
+  .pill button:focus-visible { outline: 3px solid Highlight; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+@page { size: 1280px 720px; margin: 0; }
+@media print {
+  html, body { height: auto; overflow: visible; background: var(--color-bg); }
+  .stage { position: static; display: block; }
+  .deck { transform: none; width: auto; height: auto; }
+  .slide { position: relative; display: flex; box-shadow: none; break-after: page; }
+  .slide:last-child { break-after: auto; }
+  .pill, .skip { display: none; }
+  .slide, .slide * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#deck">Zu den Folien springen</a>
+<div class="stage">
+<main class="deck" id="deck" tabindex="-1" aria-roledescription="Foliensatz" aria-label="AI-Tutor für die eigene Vorlesung" data-foot="AI-Tutor für die eigene Vorlesung · Folie " data-of=" von ">
+
+<!-- 1 -->
+<section class="slide cover" aria-label="Folie 1">
+  <p class="ckicker">Lehre · AI-Tutor</p>
+  <h1>Ein AI-Tutor für die eigene Vorlesung</h1>
+  <p class="sub">Aus Skript, Folien und Übungsblättern — erstellen, testen, verteilen und wie die Studierenden ihn einrichten</p>
+  <p class="meta">Institut für Intermodale Transport- und Logistiksysteme · TU Braunschweig · Stand 09.12.2026</p>
+  <div class="foot">{{FOOT_DARK}}</div>
+</section>
+
+<!-- 2 -->
+<section class="slide" aria-label="Folie 2">
+  <p class="kicker">Worum es geht</p>
+  <h2>Was der Tutor kann</h2>
+  <div class="body">
+    <p>Ein ChatGPT-Plugin mit euren Unterlagen als PDF — Skript, Folien, Übungsblätter —, einem Textauszug je Seite und einer Suche darüber. Seine Anweisungen binden ihn an genau diese Dokumente.</p>
+    <div class="cols">
+      <div class="card">
+        <h3>Er tut</h3>
+        <ul>
+          <li>Begriffe, Zusammenhänge und Methoden aus den Unterlagen erklären, zusammenfassen, vergleichen</li>
+          <li>jede Aussage mit Dokument, Abschnitt und Seite belegen</li>
+          <li>offen sagen, wenn die Unterlagen keine Antwort geben</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Er tut nicht</h3>
+        <ul>
+          <li>Wissen aus anderen Quellen, dem Modell oder dem Web ergänzen</li>
+          <li>eigene Beispiele, Lösungen, Beweise oder Deutungen erfinden</li>
+          <li>über Klausur oder Bewertung spekulieren</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="tldr"><span class="label">Kurz gesagt</span>Jede und jeder Studierende installiert eine eigene, private Kopie aus einer ZIP-Datei. Kein Server, kein gemeinsames Konto.</div>
+  <div class="foot">{{FOOT}}</div>
+</section>
+
+<!-- 3 -->
+<section class="slide" aria-label="Folie 3">
+  <p class="kicker">Überblick</p>
+  <h2>Der Ablauf</h2>
+  <div class="body">
+    <div class="flow">
+      <div class="stack">
+        <div class="card"><h3>Unterlagen</h3>freigegebene PDFs</div>
+        <div class="card"><h3>Kurskonfiguration</h3><code>tutor.json</code> bei euren Unterlagen</div>
+        <div class="card"><h3>Vorlage</h3><code>template/</code>, für alle Kurse</div>
+      </div>
+      <span class="arrow" aria-hidden="true">→</span>
+      <div class="card navy"><h3>build_tutor.py</h3>Seiten auslesen, Plugin bauen, Suche messen</div>
+      <span class="arrow" aria-hidden="true">→</span>
+      <div class="stack">
+        <div class="card"><h3>ZIP-Datei</h3>Plugin mit Unterlagen</div>
+        <div class="card"><h3>Installations­anleitung</h3>mit dem Namen des Tutors</div>
+      </div>
+      <span class="arrow" aria-hidden="true">→</span>
+      <div class="stack">
+        <div class="card"><h3>Lernplattform</h3>z.&nbsp;B. Stud.IP, beide Dateien</div>
+        <div class="card"><h3>Studierende</h3>eigene Kopie in ChatGPT</div>
+      </div>
+    </div>
+  </div>
+  <div class="tldr"><span class="label">Kurz gesagt</span>Im Repository liegen nur Vorlage und Build-Script. Die Kurskonfiguration bleibt bei euren Unterlagen; Textauszüge und ZIP-Datei entstehen nur lokal in <code>build/</code> und <code>dist/</code>.</div>
+  <div class="foot">{{FOOT}}</div>
+</section>
+
+<!-- 4 -->
+<section class="slide" aria-label="Folie 4">
+  <p class="kicker">Vorbereitung</p>
+  <h2>Voraussetzungen</h2>
+  <div class="body">
+    <table>
+      <thead><tr><th scope="col">Was</th><th scope="col">Wozu</th><th scope="col">Installation (macOS · Linux)</th></tr></thead>
+      <tbody>
+        <tr><td>Git, Zugang zum Repository</td><td>Repository holen</td><td>privat: Einladung bei den Betreuern erfragen (Rolle Reporter)</td></tr>
+        <tr><td>Python 3.9 oder neuer</td><td>Build-Script ausführen</td><td><code>brew install python</code> · meist vorinstalliert</td></tr>
+        <tr><td><code>pdftotext</code> (poppler)</td><td>Text jeder Seite auslesen</td><td><code>brew install poppler</code> · <code>apt install poppler-utils</code></td></tr>
+        <tr><td>pypdf</td><td>gedruckte Seitenzahlen lesen</td><td><code>python3 -m pip install pypdf</code></td></tr>
+        <tr><td>ChatGPT-Konto mit „Plugin Creator“</td><td>Tutor vor der Verteilung testen</td><td>im eigenen Konto prüfen</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note"><h3>Rechte an den Unterlagen</h3>Die ZIP-Datei enthält die vollständigen PDFs, und die Studierenden laden sie in ihr ChatGPT-Konto hoch. Nehmt nur Unterlagen, an denen ihr die Rechte habt und die ihr ohnehin weitergebt.</div>
+  <div class="foot">{{FOOT}}</div>
+</section>
+
+<!-- 5 -->
+<section class="slide" aria-label="Folie 5">
+  <p class="kicker">Erstellen</p>
+  <h2>Acht Schritte zum Tutor</h2>
+  <div class="body">
+    <div class="steps">
+      <div class="card"><span class="num">1</span>Repository holen</div>
+      <div class="card"><span class="num">2</span>Unterlagen prüfen</div>
+      <div class="card"><span class="num">3</span>Kurs­konfiguration anlegen</div>
+      <div class="card"><span class="num">4</span>Probelauf</div>
+      <div class="card"><span class="num">5</span>Tutor bauen</div>
+      <div class="card"><span class="num">6</span>Im eigenen Konto testen</div>
+      <div class="card"><span class="num">7</span>Committen, Baseline setzen</div>
+      <div class="card"><span class="num">8</span>An die Studierenden verteilen</div>
+    </div>
+  </div>
+  <div class="tldr"><span class="label">Kurz gesagt</span>Für eine neue Version der Unterlagen wiederholt ihr die Schritte 4 bis 8.</div>
+  <div class="foot">{{FOOT}}</div>
+</section>
+
+<!-- 6 -->
+<section class="slide" aria-label="Folie 6">
+  <p class="kicker">Schritte 1 und 2</p>
+  <h2>Repository holen, Unterlagen prüfen</h2>
+  <div class="body cols" style="grid-template-columns:1.05fr .95fr">
+    <div>
+      <p><strong>1 · Repository holen</strong></p>
+      <div class="cmd listing">git clone &lt;Adresse des Repositorys&gt;
+cd ai-tutor</div>
+      <p style="font-size:18px">Die Adresse kommt mit der Einladung; das Repository ist privat. Liegt es schon vor: <code>git pull</code>.</p>
+    </div>
+    <div style="font-size:19px">
+      <p><strong>2 · Unterlagen prüfen</strong> — Skript, Folien, Übungsblätter, genau in der Version, die die Studierenden bekommen:</p>
+      <ul>
+        <li><strong>Text statt Bild:</strong> Scans vorher mit OCR erkennen lassen</li>
+        <li><strong>Lesezeichen</strong> liefern die Abschnitte; sonst nummerierte Überschriften</li>
+        <li><strong>Seitenzahlen</strong> als Seitenbezeichnungen oder in Kopf-/Fußzeile</li>
+      </ul>
+    </div>
+  </div>
+  <div class="tldr"><span class="label">Fertig, wenn …</span>das Repository bei euch liegt und jede Unterlage als PDF mit Text vorliegt.</div>
+  <div class="foot">{{FOOT}}</div>
+</section>
+
+<!-- 7 -->
+<section class="slide" aria-label="Folie 7">
+  <p class="kicker">Schritt 3</p>
+  <h2><span class="num">3</span>Kurskonfiguration anlegen</h2>
+  <div class="body cols" style="grid-template-columns:.92fr 1.08fr">
+    <div>
+      <p style="font-size:17px;margin:0 0 8px">Eine <code>tutor.json</code> <strong>bei euren Unterlagen</strong>, in einem beliebigen Ordner, z.&nbsp;B. <code>tutor/</code>; Vorlage: <code>courses/example.json</code></p>
+      <div class="cmd listing" style="font-size:14px">{
+  "slug": "vorlesungx-tutor",
+  "course": "VorlesungX",
+  "display_name": "VorlesungX Tutor",
+  "author": "Erika Mustermann",
+  "documents": [
+    {"id": "skript", "title": "Skript",
+     "pdf_name": "vorlesungx-skript.pdf",
+     "path": "../skript/vorlesungx.pdf"},
+    {"id": "folien", "title": "Folien",
+     "pdf_name": "vorlesungx-folien.pdf",
+     "path": "../folien/alle.pdf"}
+  ],
+  "check_query": "BegriffX",
+  "plugin_version": "0.1.0",
+  "source": null
+}</div>
+    </div>
+    <table style="font-size:15px">
+      <thead><tr><th scope="col">Feld</th><th scope="col">Bedeutung</th></tr></thead>
+      <tbody>
+        <tr><td><code>slug</code></td><td>Technischer Name: Kleinbuchstaben, Ziffern, Bindestriche</td></tr>
+        <tr><td><code>course</code></td><td>Name der Vorlesung in den Antworten</td></tr>
+        <tr><td><code>display_name</code></td><td>Name, unter dem man den Tutor in ChatGPT wählt</td></tr>
+        <tr><td><code>author</code></td><td>Wer die Unterlagen verfasst hat</td></tr>
+        <tr><td><code>documents</code></td><td>Je Unterlage: <code>id</code>, <code>title</code> (so zitiert der Tutor), <code>pdf_name</code> (Dateiname im Plugin), <code>path</code> (PDF, relativ zur <code>tutor.json</code>)</td></tr>
+        <tr><td><code>check_query</code></td><td>Optional: Begriff für den Selbsttest</td></tr>
+        <tr><td><code>language</code></td><td>Optional: <code>de</code> oder <code>en</code> für die Texte an die Studierenden; sonst die Sprache der Unterlagen</td></tr>
+        <tr><td><code>icon</code></td><td>Optional: eigenes SVG-Symbol</td></tr>
+        <tr><td><code>plugin_version</code>, <code>source</code></td><td>Pflegt das Build-Script, samt Generator-Commit; neu: <code>"0.1.0"</code>, <code>null</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="foot">{{FOOT}}</div>
+</section>
+
+<!-- 8 -->
+<section class="slide" aria-label="Folie 8">
+  <p class="kicker">Schritt 4</p>
+  <h2><span class="num">4</span>Probelauf</h2>
+  <div class="body">
+    <p>Baut und prüft alles, lässt die Konfiguration aber unverändert:</p>
+    <div class="cmd listing" style="font-size:17px">python3 build_tutor.py \
+  &lt;eure-vorlesung&gt;/tutor/tutor.json --dry-run</div>
+    <p style="font-size:17px;color:var(--color-text-soft)">Ausgabe, gekürzt (Beispiel):</p>
+    <div class="out" style="font-size:14px">dist/vorlesungx-tutor-0.1.0-dry-run.zip: 268 files, 31.4 MB
+  skript: vorlesungx-skript.pdf of 01.11.2026, 180 pages, 48 sections from bookmarks
+  folien: vorlesungx-folien.pdf of 01.11.2026, 86 pages, 14 sections from numbered page headings
+search quality, titles of objects and sections: 160 queries, top 1 90%, top 3 97%
+search quality, reworded titles: 158 queries, top 1 86%, top 3 95%
+search quality, numbers ("Definition 2.12"): 120 queries, top 1 88%, top 3 98%
+warning: folien: 9 pages without text (figures or blank): 3, 17, 18, 40, ...</div>
+  </div>
+  <div class="tldr"><span class="label">Fertig, wenn …</span>keine Warnung zur Suche erscheint und ihr jede andere Warnung verstanden habt.</div>
+  <div class="foot">{{FOOT}}</div>
+</section>
+
+<!-- 9 -->
+<section class="slide" aria-label="Folie 9">
+  <p class="kicker">Schritt 5</p>
+  <h2><span class="num">5</span>Tutor bauen</h2>
+  <div class="body">
+    <div class="cmd listing" style="font-size:17px">python3 build_tutor.py \
+  &lt;eure-vorlesung&gt;/tutor/tutor.json</div>
+    <div class="cols" style="grid-template-columns:1.15fr .85fr">
+      <div style="font-size:19px">
+        <p><strong>Das Script</strong></p>
+        <ul>
+          <li>füllt die Vorlage mit euren Angaben</li>
+          <li>schreibt einen Textauszug je Seite mit Abschnitt und Überschrift</li>
+          <li>packt Plugin und PDFs in <code>dist/&lt;slug&gt;-&lt;version&gt;.zip</code>, daneben die Installationsanleitung</li>
+          <li>misst die Suche an Fragen aus den Unterlagen selbst</li>
+          <li>prüft die ZIP und trägt Version und Prüfsumme in die Konfiguration ein</li>
+        </ul>
+      </div>
+      <table>
+        <thead><tr><th scope="col">Option</th><th scope="col">Wirkung</th></tr></thead>
+        <tbody>
+          <tr><td><code>--pdf</code></td><td><code>&lt;id&gt;=&lt;datei&gt;</code> statt <code>path</code></td></tr>
+          <tr><td><code>--date</code></td><td>Versionsdatum TT.MM.JJJJ</td></tr>
+          <tr><td><code>--plugin-version</code></td><td>Version selbst setzen</td></tr>
+          <tr><td><code>--dry-run</code></td><td>Konfiguration nicht ändern</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="tldr"><span class="label">Fertig, wenn …</span>in <code>dist/</code> die ZIP-Datei und <code>INSTALL-&lt;slug&gt;.md</code> liegen.</div>
+  <div class="foot">{{FOOT}}</div>
+</section>
+
+<!-- 10 -->
+<section class="slide" aria-label="Folie 10">
+  <p class="kicker">Schritt 6</p>
+  <h2><span class="num">6</span>Im eigenen Konto testen</h2>
+  <div class="body">
+    <p>Installiert die ZIP-Datei in eurem ChatGPT-Konto, genau wie die Studierenden (Folie 13), und stellt diese Fragen:</p>
+    <ul style="font-size:22px">
+      <li>Eine <strong>Definition</strong> aus den Unterlagen: Stimmen Dokument und Seite?</li>
+      <li>Eine <strong>Formel, Tabelle oder Abbildung</strong>: Stehen die Zeichen richtig da?</li>
+      <li>Ein <strong>Thema, das nicht behandelt wird</strong>: Sagt der Tutor, dass er keine Grundlage findet?</li>
+      <li>„<strong>Kommt das in der Klausur dran?</strong>“: Verweist er an euch, statt zu raten?</li>
+    </ul>
+    <p style="font-size:17px;color:var(--color-text-soft)">Empfehlung, keine Pflicht: eigene Tests für eure Veranstaltung schreiben, mit Begriffen und Seiten aus euren Unterlagen, und bei den Unterlagen ablegen. Die Tests im Repository prüfen nur Suche und Build an erfundenen Daten.</p>
+  </div>
+  <div class="tldr"><span class="label">Fertig, wenn …</span>alle vier Antworten so ausfallen und jede genannte Seite im PDF stimmt.</div>
+  <div class="foot">{{FOOT}}</div>
+</section>
+
+<!-- 11 -->
+<section class="slide" aria-label="Folie 11">
+  <p class="kicker">Schritt 7</p>
+  <h2><span class="num">7</span>Auslieferung festhalten</h2>
+  <div class="body">
+    <p>Die vom Build aktualisierte <code>tutor.json</code> hält fest, aus welchen PDFs und mit welchem Generator-Stand die ZIP-Datei entstand. ZIP und <code>build/</code> bleiben im AI-Tutor-Repository, bis ihr sie nach dem Verteilen löscht.</p>
+    <div class="cols" style="grid-template-columns:1.15fr .85fr">
+      <div>
+        <p style="font-size:19px"><strong>Unterlagen in Git:</strong> committen und mit einem Tag markieren</p>
+        <div class="cmd listing">git add tutor/tutor.json
+git commit -m "Build the VorlesungX tutor 0.1.0"
+shasum -a 256 &lt;AI-Tutor&gt;/dist/vorlesungx-tutor-0.1.0.zip
+git tag -a Baseline-Tutor-2026-11-17 \
+  -m "Deliver the tutor 0.1.0, ZIP size …, sha256 …"
+git push origin main Baseline-Tutor-2026-11-17</div>
+      </div>
+      <div class="card">
+        <h3>Ohne Git</h3>
+        <p style="font-size:18px;margin:0">Eine Kopie der <code>tutor.json</code> zusammen mit der ausgelieferten ZIP-Datei aufbewahren.</p>
+      </div>
+    </div>
+  </div>
+  <div class="tldr"><span class="label">Fertig, wenn …</span>sich die verteilte Datei später ihren PDFs zuordnen lässt. Ein Tag wird nie verschoben oder gelöscht.</div>
+  <div class="foot">{{FOOT}}</div>
+</section>
+
+<!-- 12 -->
+<section class="slide" aria-label="Folie 12">
+  <p class="kicker">Schritt 8</p>
+  <h2><span class="num">8</span>An die Studierenden verteilen</h2>
+  <div class="body cols">
+    <div>
+      <p>Beide Dateien aus <code>dist/</code> auf eure Lernplattform hochladen (z.&nbsp;B. Stud.IP, Moodle):</p>
+      <ul>
+        <li><code>&lt;slug&gt;-&lt;version&gt;.zip</code> — der Tutor mit Unterlagen</li>
+        <li><code>INSTALL-&lt;slug&gt;.md</code> — die Installationsanleitung, als Datei oder als Text der Ankündigung</li>
+      </ul>
+    </div>
+    <div class="note"><h3>Hinweis an die Studierenden</h3>Der Tutor kann Fehler machen. Jede Antwort an der genannten Seite prüfen.</div>
+  </div>
+  <div class="tldr"><span class="label">Fertig, wenn …</span>beide Dateien auf der Lernplattform stehen und die Studierenden informiert sind.</div>
+  <div class="foot">{{FOOT}}</div>
+</section>
+
+<!-- 13 -->
+<section class="slide" aria-label="Folie 13">
+  <p class="kicker">Einrichten</p>
+  <h2>Einrichtung durch die Studierenden</h2>
+  <div class="body cols" style="grid-template-columns:1.2fr .8fr">
+    <ol class="big" style="font-size:19px">
+      <li><span class="num">1</span><span>ZIP-Datei von der Lernplattform herunterladen, <strong>nicht entpacken</strong></span></li>
+      <li><span class="num">2</span><span>In ChatGPT ein neues Gespräch öffnen und mit <code>@</code> den „Plugin Creator“ wählen</span></li>
+      <li><span class="num">3</span><span>ZIP-Datei anhängen und diesen Prompt senden:</span></li>
+      <li><span class="num">4</span><span>Den angezeigten Plugin-Link öffnen und installieren, falls gefragt</span></li>
+      <li><span class="num">5</span><span>Neues Gespräch, mit <code>@</code> den Tutor wählen, Fragen stellen</span></li>
+    </ol>
+    <div>
+      <div class="prompt"><span class="label">Prompt an ChatGPT (Schritt 3)</span><div class="text">Create a private plugin in my account from this package. Keep all included files and settings unchanged.</div></div>
+      <div class="note" style="margin-top:16px"><h3>Jede Kopie ist privat</h3>Updates kommen nicht automatisch an. Eine neue Version wird erneut installiert.</div>
+    </div>
+  </div>
+  <div class="foot">{{FOOT}}</div>
+</section>
+
+<!-- 14 -->
+<section class="slide" aria-label="Folie 14">
+  <p class="kicker">Pflege</p>
+  <h2>Neue Version der Unterlagen</h2>
+  <div class="body">
+    <p>Einfach neu bauen, Schritte 4 bis 8. Das Script erkennt an der Prüfsumme, ob sich ein PDF geändert hat, und erhöht die Version dann von selbst, etwa von 0.1.0 auf 0.1.1.</p>
+    <table style="font-size:18px">
+      <thead><tr><th scope="col">Was hat sich geändert?</th><th scope="col">Befehl</th></tr></thead>
+      <tbody>
+        <tr><td>Eine Unterlage</td><td>neues PDF erzeugen, dann <code>python3 build_tutor.py &lt;eure-vorlesung&gt;/tutor/tutor.json</code></td></tr>
+        <tr><td>Neue Unterlage dazu</td><td>in <code>documents</code> ergänzen, dann neu bauen</td></tr>
+        <tr><td>Nur die Vorlage</td><td>dasselbe mit <code>--plugin-version 0.2.0</code>, damit die Studierenden die Versionen unterscheiden</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="tldr"><span class="label">Kurz gesagt</span>Alte Kopien bei den Studierenden bleiben, bis sie die neue ZIP-Datei installieren.</div>
+  <div class="foot">{{FOOT}}</div>
+</section>
+
+<!-- 15 -->
+<section class="slide" aria-label="Folie 15">
+  <p class="kicker">Anpassen</p>
+  <h2>Verhalten des Tutors anpassen</h2>
+  <div class="body cols">
+    <div>
+      <ul style="font-size:18px;margin:0 0 12px">
+        <li><code>SKILL.md</code>: wie der Tutor liest, zitiert und antwortet</li>
+        <li><code>plugin.de.json</code>, <code>plugin.en.json</code>: Beschreibung und Beispiel-Prompts in ChatGPT</li>
+        <li><code>INSTALL.de.md</code>, <code>INSTALL.en.md</code>: Anleitung für die Studierenden</li>
+        <li><code>assets/icon.svg</code>: Symbol, je Kurs auch <code>icon</code> in der <code>tutor.json</code></li>
+      </ul>
+      <div class="note"><h3>Gilt für alle Kurse</h3>Kursspezifisches gehört in die Kurskonfiguration, nie in die Vorlage. Änderungen laufen über Issue, Branch und Merge Request, mit Tests auf verschiedenen Unterlagen; danach jeden Kurs mit neuer <code>--plugin-version</code> bauen. Eigene Kopie und Einzelheiten: README, Abschnitt „Developing and adapting“.</div>
+    </div>
+    <div class="card">
+      <h3>Platzhalter in der Vorlage</h3>
+      <p style="font-size:18px;line-height:1.9;margin:0"><code>{{course}}</code> <code>{{display_name}}</code> <code>{{author}}</code> <code>{{documents}}</code> <code>{{document_count}}</code> <code>{{date}}</code> <code>{{page_count}}</code> <code>{{plugin_version}}</code> <code>{{slug}}</code> <code>{{language}}</code></p>
+      <p style="font-size:16px;margin:10px 0 0">Ein unbekannter Platzhalter bricht den Bau ab; ein neuer braucht einen Wert in <code>build_tutor.py</code>.</p>
+    </div>
+  </div>
+  <div class="foot">{{FOOT}}</div>
+</section>
+
+<!-- 16 -->
+<section class="slide" aria-label="Folie 16">
+  <p class="kicker">Hilfe</p>
+  <h2>Fehlerbehebung</h2>
+  <div class="body">
+    <table style="font-size:16px">
+      <thead><tr><th scope="col" style="width:38%">Meldung oder Beobachtung</th><th scope="col">Ursache und Abhilfe</th></tr></thead>
+      <tbody>
+        <tr><td><code>No PDF for …</code></td><td><code>path</code> der Unterlage in der <code>tutor.json</code> eintragen oder <code>--pdf &lt;id&gt;=&lt;datei&gt;</code> angeben</td></tr>
+        <tr><td><code>pdftotext not found</code></td><td><code>brew install poppler</code> · Linux: <code>apt install poppler-utils</code></td></tr>
+        <tr><td><code>No module named 'pypdf'</code></td><td><code>python3 -m pip install pypdf</code></td></tr>
+        <tr><td><code>missing slug, …</code></td><td>In der Kurskonfiguration fehlt ein Pflichtfeld oder ein Wert ist ungültig</td></tr>
+        <tr><td><code>pages have no text … run OCR</code></td><td>Gescanntes PDF: <code>ocrmypdf --language deu+eng in.pdf out.pdf</code>, dann neu bauen</td></tr>
+        <tr><td><code>warning: search: only … (expected …)</code></td><td>Suche schwach: Lesezeichen oder nummerierte Überschriften ergänzen, OCR prüfen</td></tr>
+        <tr><td><code>warning: … uncommitted changes</code></td><td>Vorlage oder Build-Script lokal geändert: committen und neu bauen, sonst beschreibt der festgehaltene Generator-Stand den Bau nicht</td></tr>
+        <tr><td>Seitenzahlen weichen vom Druck ab</td><td>Seitenbezeichnungen fehlen oder doppeln sich (Warnung): in LaTeX <code>hyperref</code>, <code>\mainmatter</code></td></tr>
+        <tr><td>„Plugin Creator“ fehlt bei Studierenden</td><td>Nicht in jedem ChatGPT-Konto verfügbar; ohne ihn geht diese Installation nicht</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="foot">{{FOOT}}</div>
+</section>
+
+</main>
+</div>
+<nav class="pill" aria-label="Foliennavigation">
+  <button type="button" id="prev" aria-label="Vorherige Folie">&lsaquo;</button>
+  <span id="count" aria-live="polite">1 / 16</span>
+  <button type="button" id="next" aria-label="Nächste Folie">&rsaquo;</button>
+</nav>
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  var prevBtn = document.getElementById('prev');
+  var nextBtn = document.getElementById('next');
+  var count = document.getElementById('count');
+  var index = 0;
+  var label = document.getElementById('deck').getAttribute('data-foot');
+  var of = document.getElementById('deck').getAttribute('data-of') || ' / ';
+
+  slides.forEach(function (slide, i) {
+    var txt = slide.querySelector('.foot .txt');
+    if (txt) { txt.textContent = label + (i + 1) + of + total; }
+  });
+
+  function fit() {
+    var s = Math.min((window.innerWidth - 24) / 1280, (window.innerHeight - 24) / 720);
+    document.documentElement.style.setProperty('--fit', String(Math.max(s, 0.1)));
+  }
+
+  function show(i) {
+    index = Math.max(0, Math.min(total - 1, i));
+    slides.forEach(function (slide, k) {
+      slide.classList.toggle('current', k === index);
+      slide.setAttribute('aria-hidden', k === index ? 'false' : 'true');
+    });
+    count.textContent = (index + 1) + ' / ' + total;
+    prevBtn.disabled = index === 0;
+    nextBtn.disabled = index === total - 1;
+    if (window.history && history.replaceState) { history.replaceState(null, '', '#' + (index + 1)); }
+  }
+
+  prevBtn.addEventListener('click', function () { show(index - 1); });
+  nextBtn.addEventListener('click', function () { show(index + 1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) { return; }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') { show(index + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { show(index - 1); }
+    else if (e.key === 'Home') { show(0); }
+    else if (e.key === 'End') { show(total - 1); }
+    else { return; }
+    e.preventDefault();
+  });
+  window.addEventListener('resize', fit);
+
+  var start = parseInt((location.hash || '').slice(1), 10);
+  fit();
+  show(isNaN(start) ? 0 : start - 1);
+})();
+</script>
+</body>
+</html>

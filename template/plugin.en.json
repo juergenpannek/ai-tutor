@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "{{slug}}",
+  "version": "{{plugin_version}}",
+  "description": "Document-bound study assistant for {{course}}. Answers only from the included course materials (version of {{date}}), with exact references and without added subject knowledge.",
+  "author": {
+    "name": "{{author}}"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "{{display_name}}",
+        "shortDescription": "Tutor with references to the course materials",
+        "longDescription": "Answers questions about the content of the course {{course}} by {{author}}: concepts, relations, methods, examples and exercises. Contains the approved course materials (version of {{date}}) and a search with page references. Explains only documented content, cites specific sources and points out gaps. No external sources and no additions from model knowledge. Supports preparing for the exam on the subject matter; no unsupported statements about exam topics or grading.",
+        "developerName": "{{author}}",
+        "category": "Education",
+        "logo": "./assets/icon.svg",
+        "composerIcon": "./assets/icon.svg",
+        "capabilities": [
+          "Interactive"
+        ],
+        "defaultPrompt": [
+          "Explain a term from {{course}} using only the course materials and give the exact reference.",
+          "Summarize a section of the course materials with its main statements and give the references. Add nothing of your own.",
+          "Compare two topics covered in the course materials and support both with references."
+        ]
+      }
+    }
+  }
+}

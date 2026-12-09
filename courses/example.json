@@ -1,0 +1,14 @@
+{
+  "slug": "vorlesungx-tutor",
+  "course": "VorlesungX",
+  "display_name": "VorlesungX Tutor",
+  "author": "Jane Doe",
+  "documents": [
+    {"id": "notes", "title": "Lecture notes", "pdf_name": "vorlesungx.pdf", "path": "../notes/vorlesungx.pdf"},
+    {"id": "slides", "title": "Slides of all units", "pdf_name": "vorlesungx-slides.pdf", "path": "../slides/all-units.pdf"},
+    {"id": "exercises", "title": "Exercise sheets with solutions", "pdf_name": "vorlesungx-exercises.pdf", "path": "../exercises/all-sheets.pdf"}
+  ],
+  "check_query": "TermX",
+  "plugin_version": "0.1.0",
+  "source": null
+}

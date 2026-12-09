@@ -1,0 +1,9 @@
+# Built plugins and ZIPs: they contain the lecture notes and are distributed through the course's learning platform
+build/
+dist/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Local settings with paths of this machine (template: .env.example)
+.env

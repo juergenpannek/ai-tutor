@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "{{slug}}",
+  "version": "{{plugin_version}}",
+  "description": "Dokumentgebundener Lernassistent für {{course}}. Antworten ausschließlich anhand der enthaltenen Unterlagen (Stand {{date}}), mit genauen Fundstellen und ohne ergänzendes Fachwissen.",
+  "author": {
+    "name": "{{author}}"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "{{display_name}}",
+        "shortDescription": "Tutor mit Belegen aus den Unterlagen",
+        "longDescription": "Beantwortet Fragen zu den Inhalten der Lehrveranstaltung {{course}} von {{author}}: Begriffe, Zusammenhänge, Methoden, Beispiele und Aufgaben. Enthält die freigegebenen Unterlagen (Stand {{date}}) sowie eine Suche mit Seitenzuordnung. Erklärt ausschließlich dokumentierte Inhalte, nennt konkrete Quellen und macht Informationslücken kenntlich. Keine externen Quellen oder Ergänzungen aus Modellwissen. Unterstützt fachliche Prüfungsvorbereitung; keine unbelegten Aussagen zu Prüfungsstoff oder Bewertung.",
+        "developerName": "{{author}}",
+        "category": "Education",
+        "logo": "./assets/icon.svg",
+        "composerIcon": "./assets/icon.svg",
+        "capabilities": [
+          "Interactive"
+        ],
+        "defaultPrompt": [
+          "Erkläre mir einen Begriff aus {{course}} ausschließlich anhand der Unterlagen und nenne die genaue Fundstelle.",
+          "Fasse einen Abschnitt der Unterlagen mit seinen wichtigsten Aussagen zusammen und nenne die Fundstellen. Ergänze nichts Eigenes.",
+          "Vergleiche zwei in den Unterlagen behandelte Themen und belege beide mit Fundstellen."
+        ]
+      }
+    }
+  }
+}
