@@ -1,4 +1,4 @@
-# Built plugins and ZIPs: they contain the lecture notes and are distributed through the course's learning platform
+# Built tutors (ChatGPT plugin, Claude skill) and their ZIPs: they contain the course materials and are distributed through the course's learning platform
 build/
 dist/
 __pycache__/

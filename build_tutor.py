@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Build a course tutor (ChatGPT plugin) from the course materials.
+"""Build a course tutor (ChatGPT plugin and Claude skill) from the course materials.
 
 Takes a course configuration (tutor.json, kept with the course materials) and the PDFs
-(lecture notes, slide decks, exercise sheets, ...), renders the plugin from
+(lecture notes, slide decks, exercise sheets, ...), renders the tutor from
 template/ into build/<slug>/, writes a text extract of every page, the corpus
 and the source index, measures how well the search finds the material, and
-writes the plugin ZIP (with the PDFs) and the students' installation guide to
-dist/. Neither the PDFs nor anything extracted from them is written into the
-repository; only the version record in the course configuration is updated.
+writes a ZIP (with the PDFs) and the students' installation guide for every target
+in "targets" (ChatGPT plugin, skill for claude.ai) to dist/. Neither the PDFs nor
+anything extracted from them is written into the repository; only the version
+record in the course configuration is updated.
 
 Needs pdftotext (poppler) and pypdf. See README.md.
 """
@@ -30,10 +31,26 @@ HERE = Path(__file__).resolve().parent
 TEMPLATE = HERE / 'template'
 BUILD = HERE / 'build'
 DIST = HERE / 'dist'
-TEXT_SUFFIXES = {'.md', '.json', '.yaml', '.yml', '.py', '.svg', '.txt'}
+TEXT_SUFFIXES = {'.md', '.json', '.yaml', '.py', '.svg', '.txt'}
 REQUIRED = ('slug', 'course', 'display_name', 'author', 'plugin_version')
+# What the build makes: a ChatGPT plugin and a skill for claude.ai, each as its own ZIP in dist/
+TARGETS = ('chatgpt', 'claude')
+TARGET_NAMES = {'chatgpt': 'ChatGPT plugin', 'claude': 'Claude skill'}
+# Suffix of the ZIP and of the installation guide of a target in dist/: <slug>-<version><suffix>.zip
+TARGET_SUFFIX = {'chatgpt': '-chatgpt', 'claude': '-claude'}
+# Installation guides: template/<name>.<language>.md, written to dist/INSTALL-<slug><suffix>.md
+GUIDES = {'chatgpt': 'INSTALL-chatgpt', 'claude': 'INSTALL-claude'}
+# Fields of the course configuration that are written into JSON and YAML strings of the template
+QUOTED_FIELDS = ('course', 'display_name', 'author')
+# Descriptions of the skill in the SKILL.md frontmatter, one per target: template/skill-description/<target>.txt
+DESCRIPTIONS = TEMPLATE / 'skill-description'
+# Limits of claude.ai for an uploaded skill
+CLAUDE_MAX_NAME = 64
+CLAUDE_MAX_DESCRIPTION = 200
+# Words that the Agent Skills rules reserve in a skill name (not verified for claude.ai uploads)
+CLAUDE_RESERVED_WORDS = ('claude', 'anthropic')
 DEFAULTS = {'toc_heading': None, 'index_heading': None, 'check_query': None, 'source': None, 'icon': None,
-            'language': None}
+            'language': None, 'targets': list(TARGETS)}
 # Languages of the texts the students see; template files named <name>.<language>.<ext> are their variants
 LANGUAGES = ('de', 'en')
 VARIANT_RE = re.compile(r'^(?P<stem>.+)\.(?P<language>' + '|'.join(LANGUAGES) + r')(?P<ext>\.[^.]+)$')
@@ -89,8 +106,11 @@ NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six']
 
 def page_texts(pdf):
     """Text of every page as pdftotext -layout prints it (form feeds removed)."""
-    out = subprocess.run(['pdftotext', '-layout', '-enc', 'UTF-8', str(pdf), '-'],
-                         check=True, capture_output=True, text=True).stdout
+    try:
+        out = subprocess.run(['pdftotext', '-layout', '-enc', 'UTF-8', str(pdf), '-'],
+                             check=True, capture_output=True, text=True).stdout
+    except subprocess.CalledProcessError as e:
+        sys.exit(f'{pdf}: pdftotext cannot read the file ({e.stderr.strip() or e.returncode})')
     pages = out.split('\f')
     if pages and not pages[-1].strip():
         pages.pop()
@@ -330,7 +350,10 @@ def words(labels):
 
 def read_document(cfg, doc, pdf, date, warnings, course_keys=None):
     from pypdf import PdfReader
-    reader = PdfReader(str(pdf))
+    try:
+        reader = PdfReader(str(pdf))
+    except Exception as e:
+        sys.exit(f'{pdf}: not a readable PDF ({e})')
     texts = page_texts(pdf)
     if not texts:
         sys.exit(f'{pdf}: pdftotext found no pages')
@@ -363,7 +386,17 @@ def read_document(cfg, doc, pdf, date, warnings, course_keys=None):
             'sha256': sha256(pdf), 'pdf': pdf, 'labels_defined': defined}
 
 
-def write_document(cfg, skill, doc, data):
+def document_line(doc, data, lang):
+    """A document in the list of approved sources: German for SKILL.md, English for source-index.md."""
+    n = len(data['texts'])
+    if lang == 'de':
+        return (f'- `assets/{doc["pdf_name"]}`: {doc["title"]}, Stand {data["date"]}, '
+                f'{n} PDF-{"Seite" if n == 1 else "Seiten"} (Kennung `{doc["id"]}`)')
+    return (f'- `assets/{doc["pdf_name"]}`: {doc["title"]}, version {data["date"]}, '
+            f'{n} PDF {"page" if n == 1 else "pages"} (id `{doc["id"]}`)')
+
+
+def write_document(skill, doc, data):
     folder = f'references/{doc["id"]}'
     (skill / folder).mkdir(parents=True)
     pages = []
@@ -428,13 +461,13 @@ def render(text, values):
     def sub(match):
         key = match.group(1)
         if key not in values:
-            sys.exit(f'Unknown placeholder {{{{{key}}}}} in the template')
+            sys.exit(f'unknown placeholder {{{{{key}}}}} in the template')
         return str(values[key])
     return re.sub(r'\{\{(\w+)\}\}', sub, text)
 
 
 def template_name(rel, language):
-    """Name of a template file in the plugin: a language variant <name>.<language>.<ext> becomes
+    """Name of a template file in the build: a language variant <name>.<language>.<ext> becomes
     <name>.<ext> for courses of that language and is left out (None) for the others."""
     m = VARIANT_RE.match(rel.name)
     if not m:
@@ -442,21 +475,77 @@ def template_name(rel, language):
     return rel.with_name(m['stem'] + m['ext']) if m['language'] == language else None
 
 
+def skill_description(target, values):
+    """Description of the skill for the SKILL.md frontmatter of a target, on one line."""
+    text = render((DESCRIPTIONS / f'{target}.txt').read_text(encoding='utf-8'), values)
+    return ' '.join(text.split())
+
+
+# A text that YAML would not read back unchanged as a plain value: it starts with an indicator or a
+# space, contains ": " or " #", ends in ":" or a space, or contains a control character
+YAML_UNSAFE = re.compile(r'^[\s\-?:,\[\]{}#&*!|>\'"%@`]|: |\s#|:$|\s$|[\x00-\x1f\x7f]')
+YAML_SCALAR = re.compile(r'[-+.\d:eE_]+|true|false|yes|no|on|off|null|~', re.I)
+
+
+def frontmatter_value(text):
+    """A text as a value in the SKILL.md frontmatter: unchanged if YAML reads it as plain text, else
+    double-quoted (a JSON string is a valid YAML string), e.g. for a course "Physics: Mechanics"."""
+    if YAML_UNSAFE.search(text) or YAML_SCALAR.fullmatch(text):
+        return json.dumps(text, ensure_ascii=False)
+    return text
+
+
+def claude_description(cfg, values):
+    """Description of the Claude skill; stops if the name or the description exceeds the limits of claude.ai."""
+    if len(cfg['slug']) > CLAUDE_MAX_NAME:
+        sys.exit(f'slug "{cfg["slug"]}" has {len(cfg["slug"])} characters: a Claude skill name may have at most '
+                 f'{CLAUDE_MAX_NAME} (shorten the slug or leave "claude" out of "targets")')
+    description = skill_description('claude', values)
+    if len(description) > CLAUDE_MAX_DESCRIPTION:
+        sys.exit(f'the description of the Claude skill has {len(description)} characters, at most '
+                 f'{CLAUDE_MAX_DESCRIPTION} are allowed (shorten "course" or "author", or the text in '
+                 f'template/skill-description/claude.txt): {description}')
+    return description
+
+
+def zip_name(slug, version, target):
+    """File name of the ZIP of a target in dist/; version may end in -dry-run."""
+    return f'{slug}-{version}{TARGET_SUFFIX[target]}.zip'
+
+
+def reserved_name_warnings(slug):
+    """Warnings for words of the slug that the Agent Skills rules reserve in a skill name."""
+    return [f'slug contains "{word}": claude.ai may reject a skill of that name'
+            for word in CLAUDE_RESERVED_WORDS if word in slug]
+
+
+def write_guide(cfg, values, target, zip_file):
+    """Render the students' installation guide of a target to dist/INSTALL-<slug><suffix>.md; the
+    placeholder {{zip_name}} (only here) is the file name zip_file of the ZIP of that target."""
+    src = TEMPLATE / f'{GUIDES[target]}.{values["language"]}.md'
+    DIST.mkdir(exist_ok=True)
+    install = DIST / f'INSTALL-{cfg["slug"]}{TARGET_SUFFIX[target]}.md'
+    install.write_text(render(src.read_text(encoding='utf-8'), {**values, 'zip_name': zip_file}), encoding='utf-8')
+    return install
+
+
 def render_template(cfg, values, config_dir=HERE):
-    """Copy template/ to build/<slug>/<slug>/ with all placeholders replaced, taking the language
-    variants of values['language']. INSTALL.md goes to dist/ instead, next to the ZIP."""
+    """Copy template/ to build/<slug>/<slug>/ (the ChatGPT plugin; its skill folder is also the source of
+    the Claude skill) with all placeholders replaced, taking the language variants of values['language'].
+    Leaves out the installation guides (write_guide writes them to dist/ next to the ZIPs) and the skill
+    descriptions (SKILL.md gets the ChatGPT description here, render_claude the Claude one)."""
     root = BUILD / cfg['slug']
     shutil.rmtree(root, ignore_errors=True)
     plugin = root / cfg['slug']
-    install_src = None
+    values = {**values, 'skill_description': frontmatter_value(skill_description('chatgpt', values))}
+    guides = {f'{name}.md' for name in GUIDES.values()}
     for src in sorted(TEMPLATE.rglob('*')):
         if not src.is_file() or src.name == '.DS_Store' or '__pycache__' in src.parts:
             continue
-        rel = template_name(src.relative_to(TEMPLATE), values['language'])
-        if rel is None:
+        if DESCRIPTIONS in src.parents:
             continue
-        if rel.as_posix() == 'INSTALL.md':
-            install_src = src
+        rel = template_name(src.relative_to(TEMPLATE), values['language'])
+        if rel is None or rel.as_posix() in guides:
             continue
         dst = plugin / render(rel.as_posix(), values)
         dst.parent.mkdir(parents=True, exist_ok=True)
@@ -469,29 +558,52 @@ def render_template(cfg, values, config_dir=HERE):
         if not icon.is_file():
             sys.exit(f'icon {icon} not found (the path is relative to the course configuration)')
         shutil.copyfile(icon, plugin / 'assets' / 'icon.svg')
-    DIST.mkdir(exist_ok=True)
-    install = DIST / f'INSTALL-{cfg["slug"]}.md'
-    install.write_text(render(install_src.read_text(encoding='utf-8'), values), encoding='utf-8')
-    return plugin, install
+    return plugin
 
 
-def pdf_in_zip(cfg, doc):
-    return f'{cfg["slug"]}/skills/{cfg["slug"]}/assets/{doc["pdf_name"]}'
+def render_claude(cfg, values, skill, description):
+    """The skill for claude.ai in build/<slug>/claude.ai/<slug>/ (no slug contains a dot, so it cannot clash
+    with the ChatGPT plugin in build/<slug>/<slug>/): the finished skill folder of the ChatGPT plugin
+    without the ChatGPT interface (agents/), with SKILL.md rendered with the short description.
+    Call it after the page extracts are written."""
+    folder = BUILD / cfg['slug'] / 'claude.ai' / cfg['slug']
+    shutil.rmtree(folder.parent, ignore_errors=True)
+    folder.parent.mkdir(parents=True)
+
+    def leave_out(directory, names):
+        top = Path(directory) == skill
+        return [n for n in names if n in ('__pycache__', '.DS_Store') or (top and n == 'agents')]
+    shutil.copytree(skill, folder, ignore=leave_out)
+    src = TEMPLATE / 'skills' / '{{slug}}' / 'SKILL.md'
+    (folder / 'SKILL.md').write_text(render(src.read_text(encoding='utf-8'),
+                                            {**values, 'skill_description': frontmatter_value(description)}),
+                                     encoding='utf-8')
+    return folder
 
 
-def build_zip(cfg, plugin, docs, data, plugin_version):
-    target = DIST / f'{cfg["slug"]}-{plugin_version}.zip'
-    files = {f'{plugin.name}/{p.relative_to(plugin).as_posix()}': p for p in plugin.rglob('*')
+def skill_in_zip(cfg, target):
+    """Path of the skill folder inside the ZIP of a target."""
+    return f'{cfg["slug"]}/skills/{cfg["slug"]}' if target == 'chatgpt' else cfg['slug']
+
+
+def pdf_in_zip(prefix, doc):
+    return f'{prefix}/assets/{doc["pdf_name"]}'
+
+
+def build_zip(zip_path, folder, prefix, docs, data):
+    """Write the ZIP zip_path with folder as its root folder and the PDFs in <prefix>/assets/ (prefix:
+    path of the skill folder inside the ZIP)."""
+    files = {f'{folder.name}/{p.relative_to(folder).as_posix()}': p for p in folder.rglob('*')
              if p.is_file() and '__pycache__' not in p.parts}
     for doc in docs:
-        files[pdf_in_zip(cfg, doc)] = data[doc['id']]['pdf']
-    with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as z:
+        files[pdf_in_zip(prefix, doc)] = data[doc['id']]['pdf']
+    with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as z:
         for name in sorted(files):
             info = zipfile.ZipInfo.from_file(files[name], name)
             info.external_attr = 0o100644 << 16
             info.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(info, files[name].read_bytes())
-    return target, len(files)
+    return zip_path, len(files)
 
 
 # --- checks ----------------------------------------------------------------------------------
@@ -504,17 +616,25 @@ def load_search(skill):
     return module
 
 
-def check_zip(cfg, docs, target, corpus):
-    with zipfile.ZipFile(target) as z:
+def check_zip(zip_path, prefix, corpus):
+    """Check a built ZIP: one root folder, SKILL.md, every page extract and every PDF with its hash
+    in the skill folder <prefix>."""
+    with zipfile.ZipFile(zip_path) as z:
         names = set(z.namelist())
-        missing = [p['path'] for p in corpus['pages']
-                   if f'{cfg["slug"]}/skills/{cfg["slug"]}/{p["path"]}' not in names]
+        root = prefix.split('/')[0] + '/'
+        if any(not name.startswith(root) for name in names):
+            sys.exit(f'check failed: {zip_path.name} has files outside its root folder {root}')
+        if f'{prefix}/SKILL.md' not in names:
+            sys.exit(f'check failed: {prefix}/SKILL.md missing in {zip_path.name}')
+        missing = [p['path'] for p in corpus['pages'] if f'{prefix}/{p["path"]}' not in names]
         for doc in corpus['documents']:
-            digest = hashlib.sha256(z.read(pdf_in_zip(cfg, doc))).hexdigest()
-            if digest != doc['sha256']:
-                sys.exit(f'Check failed: {doc["pdf_name"]} in the ZIP does not match its hash')
+            name = pdf_in_zip(prefix, doc)
+            if name not in names:
+                sys.exit(f'check failed: {name} missing in {zip_path.name}')
+            if hashlib.sha256(z.read(name)).hexdigest() != doc['sha256']:
+                sys.exit(f'check failed: {doc["pdf_name"]} in {zip_path.name} does not match its hash')
     if missing:
-        sys.exit(f'Check failed: {len(missing)} page extracts missing in the ZIP')
+        sys.exit(f'check failed: {len(missing)} page extracts missing in {zip_path.name}')
 
 
 GERMAN_HINTS = {'der', 'die', 'und', 'ist', 'nicht', 'mit', 'eine', 'wird'}
@@ -539,12 +659,12 @@ def plural(word, lang):
 
 def variants(title, lang, k):
     """A realistic rewording of a title: as a question, in the plural, or with a word left out."""
-    words = title.split()
+    parts = title.split()
     mode = k % 3
-    if mode == 1 and words[-1].isalpha():
-        return ' '.join(words[:-1] + [plural(words[-1], lang)])
-    if mode == 2 and len(words) >= 3:
-        return ' '.join(words[:-1])
+    if mode == 1 and parts[-1].isalpha():
+        return ' '.join(parts[:-1] + [plural(parts[-1], lang)])
+    if mode == 2 and len(parts) >= 3:
+        return ' '.join(parts[:-1])
     return (f'Was ist {title}?' if lang == 'de' else f'What is {title}?')
 
 
@@ -585,7 +705,7 @@ def test_queries(search, corpus, pages):
         item = page['item']
         if item['role'] != 'content':
             continue
-        for label, kind, number, title_tokens in page['objs']:
+        for label, _, number, _ in page['objs']:
             where = {(item['doc'], item['pdf_page'])}
             m = re.search(r'\(([^)]+)\)', label)
             if m and search.query_terms(m.group(1)):
@@ -631,8 +751,8 @@ def test_queries(search, corpus, pages):
         if not lines:
             continue
         line = unicodedata.normalize('NFKC', max(lines, key=len))
-        words = [w for w in re.findall(r'[^\W\d_]{4,}', line) if w.lower() not in search.STOPWORDS]
-        ranked = sorted(dict.fromkeys(words), key=lambda w: df.get(search.stem(w.lower()), 0))[:3]
+        rare = [w for w in re.findall(r'[^\W\d_]{4,}', line) if w.lower() not in search.STOPWORDS]
+        ranked = sorted(dict.fromkeys(rare), key=lambda w: df.get(search.stem(w.lower()), 0))[:3]
         if len(ranked) < 3:
             continue
         stems = {search.stem(w.lower()) for w in ranked}
@@ -681,15 +801,36 @@ def load_config(path):
         sys.exit(f'{path}: missing {", ".join(missing)}')
     if not ID_RE.fullmatch(cfg['slug']):
         sys.exit(f'{path}: slug must be lowercase words joined by hyphens')
+    for key in QUOTED_FIELDS:
+        if not isinstance(cfg[key], str) or re.search(r'["\\\x00-\x1f\x7f]', cfg[key]):
+            sys.exit(f'{path}: {key} must be text on one line without " and \\ (it is written into the JSON '
+                     f'and YAML files of the tutor); use typographic quotes such as \u201c\u201d instead')
     cfg = {**DEFAULTS, **cfg}
+    if ('documents' in cfg) == bool(cfg.get('pdf_name')):
+        sys.exit(f'{path}: give either "documents" or "pdf_name"')
     if 'documents' not in cfg:
-        if not cfg.get('pdf_name'):
-            sys.exit(f'{path}: give either "documents" or "pdf_name"')
         cfg['documents'] = [{'id': 'notes', 'title': 'Lecture notes', 'pdf_name': cfg['pdf_name']}]
+    if (not isinstance(cfg['documents'], list) or not cfg['documents']
+            or not all(isinstance(doc, dict) for doc in cfg['documents'])):
+        sys.exit(f'{path}: "documents" must be a non-empty list of documents')
+    for key in ('toc_heading', 'index_heading', 'check_query', 'icon'):
+        if cfg[key] is not None and not isinstance(cfg[key], str):
+            sys.exit(f'{path}: {key} must be text')
+    if cfg['icon'] is not None and not cfg['icon'].lower().endswith('.svg'):
+        sys.exit(f'{path}: icon must be the path of an SVG file')
     if cfg['language'] is not None and cfg['language'] not in LANGUAGES:
         sys.exit(f'{path}: language must be one of {", ".join(LANGUAGES)} (or left out: language of the materials)')
     if not re.fullmatch(r'\d+\.\d+\.\d+', str(cfg['plugin_version'])):
         sys.exit(f'{path}: plugin_version must be X.Y.Z')
+    targets = cfg['targets']
+    if not isinstance(targets, list) or not targets:
+        sys.exit(f'{path}: targets must be a non-empty list out of {", ".join(TARGETS)} (or left out: all)')
+    for target in targets:
+        if target not in TARGETS:
+            sys.exit(f'{path}: unknown target "{target}", targets are {", ".join(TARGETS)}')
+        if targets.count(target) > 1:
+            sys.exit(f'{path}: target "{target}" is given twice')
+    cfg['targets'] = list(targets)
     seen, names = set(), set()
     for doc in cfg['documents']:
         if 'path' in doc and not isinstance(doc['path'], str):
@@ -736,11 +877,11 @@ def pdf_arguments(cfg, given, config_path):
         paths[doc_id] = Path(file).expanduser().resolve()
     missing = [d['id'] for d in docs if d['id'] not in paths]
     if missing:
-        sys.exit(f'No PDF for {", ".join(missing)}: give "path" in the course configuration or pass '
+        sys.exit(f'no PDF for {", ".join(missing)}: give "path" in the course configuration or pass '
                  f'--pdf <id>=<file> (one document: --pdf <file>), see README.md')
     for doc_id, pdf in paths.items():
         if not pdf.is_file():
-            sys.exit(f'{doc_id}: {pdf} not found (build the PDF first)')
+            sys.exit(f'{doc_id}: {pdf} not found (check the path or build the PDF first)')
     return paths
 
 
@@ -758,7 +899,7 @@ def generator_version():
     url = git('remote', 'get-url', 'origin') or ''
     url = re.sub(r'https://[^@/]*@', 'https://', url)  # never record credentials
     return {'repository': url or None, 'commit': commit,
-            'modified': bool(git('status', '--porcelain', '--untracked-files=no', '--', 'build_tutor.py', 'template'))}
+            'modified': bool(git('status', '--porcelain', '--', 'build_tutor.py', 'template'))}
 
 
 def creation_date(pdf):
@@ -787,7 +928,9 @@ def main():
                              'configuration (default for one document without path: $TUTOR_PDF)')
     parser.add_argument('--date', help='version date DD.MM.YYYY for all documents (default: creation date of each PDF)')
     parser.add_argument('--plugin-version',
-                        help='plugin version (default: next patch version if a PDF changed, else unchanged)')
+                        help='version X.Y.Z of the tutor, the same for all targets, recorded as plugin_version in '
+                             'the course configuration (default: next patch version if a PDF changed, else '
+                             'unchanged)')
     parser.add_argument('--dry-run', action='store_true',
                         help='build and check, but leave the version record in the course configuration unchanged')
     args = parser.parse_args()
@@ -795,6 +938,8 @@ def main():
     paths = pdf_arguments(cfg, args.pdf, args.course.resolve())
     if shutil.which('pdftotext') is None:
         sys.exit('pdftotext not found: install poppler (brew install poppler)')
+    if importlib.util.find_spec('pypdf') is None:
+        sys.exit('pypdf not found: install it (python3 -m pip install pypdf)')
 
     if args.plugin_version and not re.fullmatch(r'\d+\.\d+\.\d+', args.plugin_version):
         sys.exit('--plugin-version must be X.Y.Z')
@@ -825,20 +970,23 @@ def main():
 
     newest = max((data[d['id']]['date'] for d in docs), key=date_key)
     total = sum(len(data[d['id']]['texts']) for d in docs)
-    listing = '\n'.join(f'- `assets/{d["pdf_name"]}`: {d["title"]}, Stand {data[d["id"]]["date"]}, '
-                        f'{len(data[d["id"]]["texts"])} PDF-Seiten (Kennung `{d["id"]}`)' for d in docs)
+    listing = '\n'.join(document_line(d, data[d['id']], 'de') for d in docs)
     texts = [t for d in docs for t in data[d['id']]['texts']]
     course_language = cfg['language'] or language(texts)
     values = {key: cfg[key] for key in ('slug', 'course', 'display_name', 'author')}
     values.update(date=newest, page_count=total, plugin_version=plugin_version, documents=listing,
                   document_count=len(docs), language=course_language)
-    plugin, install = render_template(cfg, values, args.course.resolve().parent)
+    targets = cfg['targets']
+    description = claude_description(cfg, values) if 'claude' in targets else None
+    if 'claude' in targets:
+        warnings += reserved_name_warnings(cfg['slug'])
+    plugin = render_template(cfg, values, args.course.resolve().parent)
     skill = plugin / 'skills' / cfg['slug']
 
     pages, documents, index = [], [], ''
     for doc in docs:
         d = data[doc['id']]
-        doc_pages = write_document(cfg, skill, doc, d)
+        doc_pages = write_document(skill, doc, d)
         pages += doc_pages
         documents.append({'id': doc['id'], 'title': doc['title'], 'pdf_name': doc['pdf_name'], 'version': d['date'],
                           'sha256': d['sha256'], 'page_count': len(d['texts']), 'sections': d['sections']})
@@ -847,17 +995,28 @@ def main():
     refs = skill / 'references'
     (refs / 'corpus.json').write_text(json.dumps(corpus, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     (refs / 'source-index.md').write_text(
-        INDEX_HEAD.format(course=cfg['course'], author=cfg['author'], documents=listing) + index, encoding='utf-8')
+        INDEX_HEAD.format(course=cfg['course'], author=cfg['author'],
+                          documents='\n'.join(document_line(d, data[d['id']], 'en') for d in docs)) + index,
+        encoding='utf-8')
 
-    target, count = build_zip(cfg, plugin, docs, data, plugin_version + ('-dry-run' if args.dry_run else ''))
-    check_zip(cfg, docs, target, corpus)
+    version = plugin_version + ('-dry-run' if args.dry_run else '')
+    folders, built = {'chatgpt': plugin}, []
+    if 'claude' in targets:
+        folders['claude'] = render_claude(cfg, values, skill, description)
+    for target in targets:
+        prefix = skill_in_zip(cfg, target)
+        DIST.mkdir(exist_ok=True)
+        zip_path, count = build_zip(DIST / zip_name(cfg['slug'], version, target), folders[target], prefix, docs,
+                                    data)
+        check_zip(zip_path, prefix, corpus)
+        built.append((target, zip_path, count, write_guide(cfg, values, target, zip_path.name)))
     search = load_search(skill)
     loaded_corpus, loaded_pages = search.load(skill)
     hit = None
     if cfg['check_query']:
         hits = search.search(loaded_corpus, loaded_pages, cfg['check_query'], 1)
         if not hits:
-            sys.exit(f'Check failed: the search finds nothing for "{cfg["check_query"]}"')
+            sys.exit(f'check failed: the search finds nothing for "{cfg["check_query"]}"')
         hit = hits[0]
     stats, failures = measure(search, loaded_corpus, loaded_pages)
 
@@ -874,22 +1033,25 @@ def main():
                                 'commit does not fully describe this build')
         args.course.write_text(json.dumps(raw, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
-    print(f'{target.relative_to(HERE)}: {count} files, {target.stat().st_size / 1e6:.1f} MB')
-    print(f'{install.relative_to(HERE)}: installation guide for the students')
+    for target, zip_path, count, install in built:
+        print(f'{zip_path.relative_to(HERE)}: {TARGET_NAMES[target]}, {count} files, '
+              f'{zip_path.stat().st_size / 1e6:.1f} MB')
+        print(f'{install.relative_to(HERE)}: installation guide for the students ({TARGET_NAMES[target]})')
     origin = 'set in the configuration' if cfg['language'] else 'language of the materials; set "language" to change'
     print(f'texts for the students: {course_language} ({origin})')
     for doc in docs:
         d = data[doc['id']]
-        kind = ('numbered page headings' if any(x.get('derived') for x in d['sections']) else 'bookmarks')
-        sections = f'{len(d["sections"])} sections from {kind}' if d['sections'] else 'no sections (page headings only)'
+        source = ('numbered page headings' if any(x.get('derived') for x in d['sections']) else 'bookmarks')
+        sections = f'{len(d["sections"])} sections from {source}' if d['sections'] else 'no sections (page headings only)'
         print(f'  {doc["id"]}: {doc["pdf_name"]} of {d["date"]}, {len(d["texts"])} pages, {sections}'
               f'{"" if doc["id"] in changed else " (unchanged)"}')
     for i in removed:
         print(f'  {i}: removed since the last build')
-    print(f'plugin version {plugin_version}{" (dry run: the ZIP is marked -dry-run)" if args.dry_run else ""}')
+    marked = ' (dry run: the ZIP is marked -dry-run)' if len(built) == 1 else ' (dry run: the ZIPs are marked -dry-run)'
+    print(f'tutor version {plugin_version}{marked if args.dry_run else ""}')
     if hit:
         print(f'search check: "{cfg["check_query"]}" -> {hit["doc"]}, PDF page {hit["pdf_page"]} '
-              f'(printed {hit["printed_page"]})')
+              f'(printed {hit["printed_page"] or "unnumbered"})')
     for kind, (name, minimum) in KINDS.items():
         if kind not in stats:
             continue

@@ -1,10 +1,14 @@
 """Tests of the PDF-independent parts of build_tutor.py on made-up data that belong to no course.
 Own tests for a particular course are recommended, not required; they belong with the
 course materials, not here. Run: python3 -m unittest discover tests"""
+import hashlib
 import json
+import re
+import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -97,11 +101,15 @@ class Roles(unittest.TestCase):
 
 
 class Configuration(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+
     def write(self, data):
-        tmp = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False)
-        json.dump(data, tmp)
-        tmp.close()
-        return Path(tmp.name)
+        path = self.dir / 'tutor.json'
+        path.write_text(json.dumps(data), encoding='utf-8')
+        return path
 
     def base(self, **extra):
         return {'slug': 'x-tutor', 'course': 'X', 'display_name': 'X Tutor', 'author': 'A', 'plugin_version': '0.1.0',
@@ -138,8 +146,8 @@ class Configuration(unittest.TestCase):
             (root / 'course' / 'notes.pdf').write_bytes(b'%PDF')
             (root / 'other.pdf').write_bytes(b'%PDF')
             config = root / 'course' / 'tutor' / 'tutor.json'
-            json.dump(self.base(documents=[{'id': 'notes', 'title': 'Notes', 'pdf_name': 'notes.pdf',
-                                            'path': '../notes.pdf'}]), config.open('w'))
+            config.write_text(json.dumps(self.base(documents=[{'id': 'notes', 'title': 'Notes', 'pdf_name': 'notes.pdf',
+                                                               'path': '../notes.pdf'}])), encoding='utf-8')
             cfg = bt.load_config(config)
             self.assertEqual(bt.pdf_arguments(cfg, [], config)['notes'], (root / 'course' / 'notes.pdf').resolve())
             self.assertEqual(bt.pdf_arguments(cfg, [str(root / 'other.pdf')], config)['notes'],
@@ -165,6 +173,32 @@ class Configuration(unittest.TestCase):
         self.assertEqual(bt.render('{{course}} {{date}}', {'course': 'X', 'date': '1'}), 'X 1')
         with self.assertRaises(SystemExit):
             bt.render('{{unknown}}', {})
+
+    def test_documents_must_be_a_non_empty_list(self):
+        for docs in ([], {'id': 'a'}, ['a.pdf']):
+            with self.assertRaises(SystemExit) as ctx:
+                bt.load_config(self.write(self.base(documents=docs)))
+            self.assertIn('non-empty list', str(ctx.exception))
+        for extra in ({}, {'pdf_name': 'x.pdf', 'documents': [{'id': 'a', 'title': 't', 'pdf_name': 'a.pdf'}]}):
+            with self.assertRaises(SystemExit) as ctx:
+                bt.load_config(self.write(self.base(**extra)))
+            self.assertIn('either', str(ctx.exception))
+
+    def test_optional_texts_and_icon_are_checked(self):
+        for key in ('toc_heading', 'index_heading', 'check_query', 'icon'):
+            with self.assertRaises(SystemExit) as ctx:
+                bt.load_config(self.write(self.base(pdf_name='x.pdf', **{key: 5})))
+            self.assertIn(key, str(ctx.exception))
+        with self.assertRaises(SystemExit) as ctx:
+            bt.load_config(self.write(self.base(pdf_name='x.pdf', icon='logo.png')))
+        self.assertIn('SVG', str(ctx.exception))
+        self.assertEqual(bt.load_config(self.write(self.base(pdf_name='x.pdf', icon='logo.SVG')))['icon'], 'logo.SVG')
+
+    def test_example_configuration_is_valid(self):
+        cfg = bt.load_config(bt.HERE / 'courses' / 'example.json')
+        values = {key: cfg[key] for key in ('slug', 'course', 'display_name', 'author')}
+        self.assertLessEqual(len(bt.claude_description(cfg, values)), bt.CLAUDE_MAX_DESCRIPTION)
+        self.assertEqual(bt.reserved_name_warnings(cfg['slug']), [])
 
     def test_language_must_be_known(self):
         self.assertEqual(bt.load_config(self.write(self.base(pdf_name='x.pdf', language='en')))['language'], 'en')
@@ -193,30 +227,297 @@ class Languages(unittest.TestCase):
             if src.is_file() and m:
                 found.setdefault(src.parent / (m['stem'] + m['ext']), set()).add(m['language'])
         self.assertIn(bt.TEMPLATE / 'plugin.json', found)
-        self.assertIn(bt.TEMPLATE / 'INSTALL.md', found)
+        for target in bt.TARGETS:
+            self.assertIn(bt.TEMPLATE / f'{bt.GUIDES[target]}.md', found, target)
         for name, languages in found.items():
             self.assertEqual(languages, set(bt.LANGUAGES), name)
 
     def test_template_is_rendered_in_the_language_of_the_course(self):
-        values = {'slug': 'x-tutor', 'course': 'X', 'display_name': 'X Tutor', 'author': 'A', 'date': '01.01.2026',
-                  'page_count': 3, 'plugin_version': '0.1.0', 'documents': '- x', 'document_count': 1}
         saved = bt.BUILD, bt.DIST
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 bt.BUILD, bt.DIST = Path(tmp) / 'build', Path(tmp) / 'dist'
-                for language, short, install_head in (('de', 'Tutor mit Belegen', '# Installation:'),
-                                                      ('en', 'Tutor with references', '# Installing')):
-                    plugin, install = bt.render_template({'slug': 'x-tutor', 'icon': None},
-                                                         {**values, 'language': language})
+                for language, short in (('de', 'Tutor mit Belegen'), ('en', 'Tutor with references')):
+                    plugin = bt.render_template({'slug': 'x-tutor', 'icon': None}, {**VALUES, 'language': language})
                     manifest = json.loads((plugin / 'plugin.json').read_text(encoding='utf-8'))
                     self.assertTrue(manifest['extensions']['com.openai']['interface']['shortDescription']
                                     .startswith(short))
                     self.assertTrue((plugin / 'skills' / 'x-tutor' / 'agents' / 'openai.yaml').is_file())
                     self.assertEqual([p.name for p in plugin.rglob('*') if bt.VARIANT_RE.match(p.name)], [])
-                    self.assertFalse((plugin / 'INSTALL.md').exists())
-                    self.assertTrue(install.read_text(encoding='utf-8').startswith(install_head))
         finally:
             bt.BUILD, bt.DIST = saved
+
+
+VALUES = {'slug': 'x-tutor', 'course': 'VorlesungX', 'display_name': 'X Tutor', 'author': 'A. Muster',
+          'date': '01.01.2026', 'page_count': 3, 'plugin_version': '0.1.0', 'documents': '- x',
+          'document_count': 1, 'language': 'en'}
+
+
+class Targets(unittest.TestCase):
+    def setUp(self):
+        self.saved = bt.BUILD, bt.DIST
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        bt.BUILD, bt.DIST = self.root / 'build', self.root / 'dist'
+
+    def tearDown(self):
+        bt.BUILD, bt.DIST = self.saved
+        self.tmp.cleanup()
+
+    def config(self, **extra):
+        path = self.root / 'tutor.json'
+        path.write_text(json.dumps({'slug': 'x-tutor', 'course': 'X', 'display_name': 'X Tutor', 'author': 'A',
+                                    'plugin_version': '0.1.0', 'pdf_name': 'x.pdf', **extra}), encoding='utf-8')
+        return path
+
+    def test_targets_default_and_validation(self):
+        self.assertEqual(bt.load_config(self.config())['targets'], ['chatgpt', 'claude'])
+        self.assertEqual(bt.load_config(self.config(targets=['claude']))['targets'], ['claude'])
+        for bad, word in (([], 'non-empty'), ('claude', 'non-empty'), (['gemini'], 'gemini'),
+                          (['claude', 'claude'], 'twice')):
+            with self.assertRaises(SystemExit) as ctx:
+                bt.load_config(self.config(targets=bad))
+            self.assertIn(word, str(ctx.exception))
+
+    def test_skill_description_is_one_line(self):
+        for target in bt.TARGETS:
+            self.assertTrue((bt.DESCRIPTIONS / f'{target}.txt').is_file(), target)
+            text = bt.skill_description(target, VALUES)  # render stops on an unknown placeholder
+            self.assertNotIn('\n', text)
+            self.assertIn('VorlesungX', text)
+        self.assertLessEqual(len(bt.skill_description('claude', VALUES)), bt.CLAUDE_MAX_DESCRIPTION)
+        self.assertEqual(bt.claude_description({'slug': 'x-tutor'}, VALUES), bt.skill_description('claude', VALUES))
+
+    def test_claude_description_limits(self):
+        with self.assertRaises(SystemExit) as ctx:
+            bt.claude_description({'slug': 'x' * 65}, VALUES)
+        self.assertIn('65', str(ctx.exception))
+        self.assertEqual(bt.claude_description({'slug': 'x' * 64}, VALUES),
+                         bt.skill_description('claude', VALUES))
+        with self.assertRaises(SystemExit) as ctx:
+            bt.claude_description({'slug': 'x-tutor'}, {**VALUES, 'course': 'Y' * 300})
+        self.assertIn('200', str(ctx.exception))
+        base = len(bt.skill_description('claude', {**VALUES, 'course': 'Y'}))
+        exact = {**VALUES, 'course': 'Y' * (bt.CLAUDE_MAX_DESCRIPTION - base + 1)}
+        self.assertEqual(len(bt.claude_description({'slug': 'x-tutor'}, exact)), bt.CLAUDE_MAX_DESCRIPTION)
+
+    def test_reserved_words_in_the_slug_give_a_warning(self):
+        self.assertEqual(bt.reserved_name_warnings('x-tutor'), [])
+        self.assertEqual(bt.reserved_name_warnings('claude-tutor'),
+                         ['slug contains "claude": claude.ai may reject a skill of that name'])
+        self.assertEqual(len(bt.reserved_name_warnings('anthropic-claude')), 2)
+
+    def render_both(self, language='en'):
+        values = {**VALUES, 'language': language}
+        plugin = bt.render_template({'slug': 'x-tutor', 'icon': None, 'targets': list(bt.TARGETS)}, values)
+        return values, plugin
+
+    def test_render_template_leaves_out_descriptions_and_guides_and_sets_the_chatgpt_description(self):
+        _, plugin = self.render_both()
+        self.assertFalse((plugin / 'skill-description').exists())
+        self.assertEqual([p.name for p in plugin.rglob('*') if p.name.startswith('INSTALL')], [])
+        self.assertFalse(bt.DIST.exists())
+        text = (plugin / 'skills' / 'x-tutor' / 'SKILL.md').read_text(encoding='utf-8')
+        lines = text.split('\n')
+        self.assertEqual(lines[0], '---')
+        head = lines[1:lines.index('---', 1)]
+        self.assertEqual([l.split(':')[0] for l in head], ['name', 'description'])
+        self.assertEqual(head[1], 'description: ' + bt.skill_description('chatgpt', VALUES))
+
+    def test_render_claude(self):
+        values, plugin = self.render_both()
+        skill = plugin / 'skills' / 'x-tutor'
+        (skill / 'references').mkdir(exist_ok=True)
+        (skill / 'references' / 'p.md').write_text('page', encoding='utf-8')
+        description = bt.claude_description({'slug': 'x-tutor'}, values)
+        folder = bt.render_claude({'slug': 'x-tutor'}, values, skill, description)
+        self.assertEqual(folder, bt.BUILD / 'x-tutor' / 'claude.ai' / 'x-tutor')
+        self.assertTrue((folder / 'SKILL.md').is_file())
+        self.assertTrue((folder / 'scripts').is_dir())
+        self.assertTrue((folder / 'references' / 'p.md').is_file())
+        self.assertFalse((folder / 'agents').exists())
+        self.assertTrue((skill / 'agents').exists())
+        claude = (folder / 'SKILL.md').read_text(encoding='utf-8')
+        chatgpt = (skill / 'SKILL.md').read_text(encoding='utf-8')
+        self.assertIn('description: ' + description + '\n', claude)
+        self.assertEqual(claude.split('\n---\n', 1)[1], chatgpt.split('\n---\n', 1)[1])
+        self.assertNotEqual(claude.split('\n---\n', 1)[0], chatgpt.split('\n---\n', 1)[0])
+
+    def test_guides_are_written_per_target_and_name_their_zip(self):
+        for language in bt.LANGUAGES:
+            values = {**VALUES, 'language': language}
+            for target, name, head in (('chatgpt', 'INSTALL-x-tutor-chatgpt.md', '# Installation in ChatGPT:'),
+                                       ('claude', 'INSTALL-x-tutor-claude.md', '# Installation in Claude:')):
+                for version in ('0.1.0', '0.1.0-dry-run'):
+                    zip_file = bt.zip_name('x-tutor', version, target)
+                    self.assertEqual(zip_file, f'x-tutor-{version}-{target}.zip')
+                    path = bt.write_guide({'slug': 'x-tutor'}, values, target, zip_file)
+                    self.assertEqual(path, bt.DIST / name)
+                    text = path.read_text(encoding='utf-8')
+                    self.assertTrue(text.startswith(head), (language, target))
+                    self.assertIn(zip_file, text)
+
+    def test_guides_know_zip_name_and_plugin_version(self):
+        saved = bt.TEMPLATE
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                bt.TEMPLATE = Path(tmp)
+                (bt.TEMPLATE / 'INSTALL-chatgpt.en.md').write_text('{{zip_name}} {{plugin_version}}', encoding='utf-8')
+                path = bt.write_guide({'slug': 'x-tutor'}, {**VALUES, 'language': 'en'}, 'chatgpt', 'z.zip')
+                self.assertEqual(path.read_text(encoding='utf-8'), 'z.zip 0.1.0')
+        finally:
+            bt.TEMPLATE = saved
+
+    def test_targets_are_named_symmetrically(self):
+        self.assertEqual(set(bt.TARGET_SUFFIX), set(bt.TARGETS))
+        self.assertEqual(set(bt.GUIDES), set(bt.TARGETS))
+        self.assertEqual(set(bt.TARGET_NAMES), set(bt.TARGETS))
+        self.assertEqual(len(set(bt.TARGET_SUFFIX.values())), len(bt.TARGETS))
+        self.assertEqual(len(set(bt.GUIDES.values())), len(bt.TARGETS))
+        for target in bt.TARGETS:
+            self.assertEqual(bt.TARGET_SUFFIX[target], f'-{target}')
+            self.assertEqual(bt.GUIDES[target], f'INSTALL-{target}')
+            for language in bt.LANGUAGES:
+                self.assertTrue((bt.TEMPLATE / f'{bt.GUIDES[target]}.{language}.md').is_file(), (target, language))
+        self.assertEqual(sorted(p.name for p in bt.TEMPLATE.glob('INSTALL*')),
+                         sorted(f'{bt.GUIDES[t]}.{l}.md' for t in bt.TARGETS for l in bt.LANGUAGES))
+
+    def test_frontmatter_value_quotes_only_when_needed(self):
+        for text in ('Beantworte Fragen zu VorlesungX von A. Muster; mit Fundstelle, ohne externes Wissen.',
+                     'Answer questions about C# and 3:2 ratios (Prof. Doe), e.g. "quoted" words'):
+            self.assertEqual(bt.frontmatter_value(text), text)
+        for text in ('Answer questions about Physics: Mechanics', 'Answer about X #1', 'ends with colon:',
+                     '#starts with a hash', '"starts with a quote', '- dash', '1.5', 'yes', 'trailing '):
+            quoted = bt.frontmatter_value(text)
+            self.assertTrue(quoted.startswith('"') and quoted.endswith('"'), text)
+            self.assertEqual(json.loads(quoted), text)
+
+    def test_course_names_with_colon_or_hash_keep_the_frontmatter_valid(self):
+        values = {**VALUES, 'course': 'Physik: Mechanik #2'}
+        plugin = bt.render_template({'slug': 'x-tutor', 'icon': None, 'targets': list(bt.TARGETS)}, values)
+        skill = plugin / 'skills' / 'x-tutor'
+        folder = bt.render_claude({'slug': 'x-tutor'}, values, skill, bt.claude_description({'slug': 'x-tutor'}, values))
+        for path, target in ((skill / 'SKILL.md', 'chatgpt'), (folder / 'SKILL.md', 'claude')):
+            head = path.read_text(encoding='utf-8').split('\n')[1:3]
+            self.assertEqual(head[0], 'name: x-tutor')
+            self.assertTrue(head[1].startswith('description: "'), head[1])
+            self.assertEqual(json.loads(head[1][len('description: '):]), bt.skill_description(target, values))
+
+    def test_quotes_and_backslashes_in_names_are_rejected(self):
+        for key in bt.QUOTED_FIELDS:
+            for bad in ('Say "hi"', 'a\\b', 'two\nlines'):
+                with self.assertRaises(SystemExit) as ctx:
+                    bt.load_config(self.config(**{key: bad}))
+                self.assertIn(key, str(ctx.exception))
+        self.assertEqual(bt.load_config(self.config(course='Physik: Mechanik \u201eI\u201c'))['course'],
+                         'Physik: Mechanik \u201eI\u201c')
+
+    def make_skill(self, folder, pages=('references/p1.md',)):
+        folder.mkdir(parents=True)
+        (folder / 'SKILL.md').write_text('---\nname: x-tutor\n---\n', encoding='utf-8')
+        for page in pages:
+            (folder / page).parent.mkdir(parents=True, exist_ok=True)
+            (folder / page).write_text('page', encoding='utf-8')
+
+    def corpus(self, pdf):
+        return {'pages': [{'path': 'references/p1.md'}],
+                'documents': [{'id': 'notes', 'pdf_name': 'n.pdf', 'sha256': hashlib.sha256(pdf).hexdigest()}]}
+
+    def test_claude_zip_layout_and_check(self):
+        folder = self.root / 'claude.ai' / 'x-tutor'
+        self.make_skill(folder)
+        pdf = self.root / 'n.pdf'
+        pdf.write_bytes(b'%PDF made up')
+        docs = [{'id': 'notes', 'pdf_name': 'n.pdf'}]
+        target, count = bt.build_zip(self.root / 'c.zip', folder, 'x-tutor', docs, {'notes': {'pdf': pdf}})
+        self.assertEqual(count, 3)
+        names = zipfile.ZipFile(target).namelist()
+        self.assertEqual({n.split('/')[0] for n in names}, {'x-tutor'})
+        self.assertIn('x-tutor/SKILL.md', names)
+        self.assertIn('x-tutor/assets/n.pdf', names)
+        bt.check_zip(target, 'x-tutor', self.corpus(b'%PDF made up'))
+        with self.assertRaises(SystemExit):
+            bt.check_zip(target, 'x-tutor', self.corpus(b'other'))
+
+    def test_chatgpt_zip_layout(self):
+        folder = self.root / 'build' / 'x-tutor' / 'x-tutor'
+        self.make_skill(folder / 'skills' / 'x-tutor')
+        pdf = self.root / 'n.pdf'
+        pdf.write_bytes(b'%PDF made up')
+        prefix = bt.skill_in_zip({'slug': 'x-tutor'}, 'chatgpt')
+        self.assertEqual(prefix, 'x-tutor/skills/x-tutor')
+        self.assertEqual(bt.skill_in_zip({'slug': 'x-tutor'}, 'claude'), 'x-tutor')
+        target, _ = bt.build_zip(self.root / 'p.zip', folder, prefix, [{'id': 'notes', 'pdf_name': 'n.pdf'}],
+                                 {'notes': {'pdf': pdf}})
+        bt.check_zip(target, prefix, self.corpus(b'%PDF made up'))
+
+    def test_check_zip_stops_on_missing_parts(self):
+        pdf = self.root / 'n.pdf'
+        pdf.write_bytes(b'%PDF made up')
+        docs = [{'id': 'notes', 'pdf_name': 'n.pdf'}]
+        data = {'notes': {'pdf': pdf}}
+        corpus = self.corpus(b'%PDF made up')
+        no_skill = self.root / 'a' / 'x-tutor'
+        self.make_skill(no_skill)
+        (no_skill / 'SKILL.md').unlink()
+        target, _ = bt.build_zip(self.root / 'a.zip', no_skill, 'x-tutor', docs, data)
+        with self.assertRaises(SystemExit) as ctx:
+            bt.check_zip(target, 'x-tutor', corpus)
+        self.assertIn('SKILL.md', str(ctx.exception))
+        no_page = self.root / 'b' / 'x-tutor'
+        self.make_skill(no_page, pages=())
+        target, _ = bt.build_zip(self.root / 'b.zip', no_page, 'x-tutor', docs, data)
+        with self.assertRaises(SystemExit) as ctx:
+            bt.check_zip(target, 'x-tutor', corpus)
+        self.assertIn('page extracts', str(ctx.exception))
+        no_pdf = self.root / 'c' / 'x-tutor'
+        self.make_skill(no_pdf)
+        target, _ = bt.build_zip(self.root / 'c.zip', no_pdf, 'x-tutor', [], {})
+        with self.assertRaises(SystemExit) as ctx:
+            bt.check_zip(target, 'x-tutor', corpus)
+        self.assertIn('missing', str(ctx.exception))
+
+
+class SkillContract(unittest.TestCase):
+    """SKILL.md names commands, options and texts of the search script and the page extracts."""
+    SKILL = bt.TEMPLATE / 'skills' / '{{slug}}' / 'SKILL.md'
+    SCRIPT = bt.TEMPLATE / 'skills' / '{{slug}}' / 'scripts' / 'search_notes.py'
+
+    def help(self, *command):
+        return subprocess.run([sys.executable, '-B', str(self.SCRIPT), *command, '--help'], capture_output=True,
+                              text=True, check=True).stdout
+
+    def test_commands_and_options_in_skill_md_exist(self):
+        text = self.SKILL.read_text(encoding='utf-8')
+        calls = re.findall(r'search_notes\.py (\w+)([^`]*)`', text)
+        self.assertGreaterEqual(len(calls), 3)
+        everything = ''
+        for command, rest in calls:
+            usage = self.help(command)
+            everything += usage
+            for option in re.findall(r'--[a-z-]+', rest):
+                self.assertIn(option, usage, command)
+        for option in set(re.findall(r'`(--[a-z-]+)', text)):
+            self.assertIn(option, everything)
+
+    def test_skill_md_quotes_the_head_of_unnumbered_pages(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = Path(tmp)
+            data = {'texts': ['some text'], 'per_page': [(None, [], None)], 'headings': [None], 'printed': [None],
+                    'roles': ['content'], 'date': '01.01.2026'}
+            bt.write_document(skill, {'id': 'notes', 'pdf_name': 'n.pdf', 'title': 'Notes'}, data)
+            head = next(line for line in (skill / 'references' / 'notes' / 'pdf-001.md').read_text(
+                encoding='utf-8').splitlines() if line.startswith('Printed page:'))
+        self.assertIn(f'`{head}`', self.SKILL.read_text(encoding='utf-8'))
+
+    def test_document_lines_in_both_languages(self):
+        one = {'texts': ['a'], 'date': '01.01.2026'}
+        two = {'texts': ['a', 'b'], 'date': '01.01.2026'}
+        doc = {'id': 'notes', 'pdf_name': 'n.pdf', 'title': 'Notes'}
+        self.assertTrue(bt.document_line(doc, one, 'de').endswith('1 PDF-Seite (Kennung `notes`)'))
+        self.assertTrue(bt.document_line(doc, two, 'de').endswith('2 PDF-Seiten (Kennung `notes`)'))
+        self.assertEqual(bt.document_line(doc, one, 'en'), '- `assets/n.pdf`: Notes, version 01.01.2026, 1 PDF page (id `notes`)')
+        self.assertTrue(bt.document_line(doc, two, 'en').endswith('2 PDF pages (id `notes`)'))
 
 
 if __name__ == '__main__':

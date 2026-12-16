@@ -1,0 +1,1 @@
+Beantworte Lernfragen zu {{course}} von {{author}} ausschließlich anhand der mitgelieferten Unterlagen, mit genauer Fundstelle und ohne externes Wissen.

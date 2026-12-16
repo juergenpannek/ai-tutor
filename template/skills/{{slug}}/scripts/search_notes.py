@@ -147,10 +147,6 @@ def parse_objects(body):
     return found
 
 
-def objects_on(body):
-    return [o[0] for o in parse_objects(body)]
-
-
 def contains_sequence(haystack, needle):
     if not needle or len(needle) > len(haystack):
         return False
@@ -196,7 +192,7 @@ def split_title(title):
 
 
 def section_starts(corpus):
-    """(doc, pdf_page) -> (number, stemmed title) of the sections that start there."""
+    """(doc, pdf_page) -> [(number, title stems)] of the sections that start there."""
     starts = {}
     for doc in corpus['documents']:
         for sec in doc.get('sections', []):
@@ -264,7 +260,7 @@ def search(corpus, pages, query, limit, doc=None):
         for _, kind, number, _ in page['objs']:
             if number and number in numbers and (kind in kinds or '.' in number):
                 bonus = max(bonus, 6.0 if kind in kinds else 4.0)
-        for number, title_tokens in starts.get((page['item']['doc'], page['item']['pdf_page']), []):
+        for number, _ in starts.get((page['item']['doc'], page['item']['pdf_page']), []):
             if number and number in numbers and ('.' in number or section_word):
                 bonus = max(bonus, 5.0)
         if not coverage and not bonus:
@@ -275,7 +271,7 @@ def search(corpus, pages, query, limit, doc=None):
         if len(plain) > 1 and contains_sequence(page['tokens'], plain):
             score *= 1.5
         # the page defines or states the term: definition, theorem, ... with the term in its title
-        for _, kind, _, title_tokens in page['objs']:
+        for _, _, _, title_tokens in page['objs']:
             if plain and title_tokens and all(g in title_tokens for g in plain):
                 bonus = max(bonus, 3.0 if title_tokens == set(plain) else 2.0)
         # a section about the term starts on this page
@@ -324,15 +320,15 @@ def main():
     sub = parser.add_subparsers(dest='command', required=True)
     sub.add_parser('docs', help='the approved documents')
     s = sub.add_parser('search', help='ranked pages for a query')
-    s.add_argument('--query', required=True)
+    s.add_argument('--query', required=True, help='search words')
     s.add_argument('--doc', help='only this document (id from "docs")')
-    s.add_argument('--limit', type=int, default=6)
+    s.add_argument('--limit', type=int, default=6, help='number of hits, 1 to 20 (default 6)')
     p = sub.add_parser('page', help='full text of a page')
     p.add_argument('--doc', help='document id (needed if there is more than one document)')
     which = p.add_mutually_exclusive_group(required=True)
-    which.add_argument('--pdf-page', type=int)
-    which.add_argument('--printed-page')
-    p.add_argument('--context', type=int, default=0, help='also print this many pages before and after')
+    which.add_argument('--pdf-page', type=int, help='position of the page in the PDF, from 1')
+    which.add_argument('--printed-page', help='page number as printed on the page')
+    p.add_argument('--context', type=int, default=0, help='also print this many pages before and after (0 to 3)')
     t = sub.add_parser('toc', help='sections from bookmarks or numbered headings')
     t.add_argument('--doc', help='only this document')
     args = parser.parse_args()
@@ -340,7 +336,7 @@ def main():
     corpus = read_corpus()
     ids = [d['id'] for d in corpus['documents']]
     if getattr(args, 'doc', None) and args.doc not in ids:
-        parser.error(f'Unknown document {args.doc}; documents: {", ".join(ids)}')
+        parser.error(f'unknown document {args.doc}; documents: {", ".join(ids)}')
     if args.command == 'docs':
         for d in corpus['documents']:
             print(f'{d["id"]}: {d["title"]} (assets/{d["pdf_name"]}, version {d["version"]}, '
@@ -360,14 +356,15 @@ def main():
     if args.command == 'page':
         doc = args.doc or (ids[0] if len(ids) == 1 else None)
         if doc is None:
-            parser.error(f'Several documents: pass --doc ({", ".join(ids)})')
+            parser.error(f'several documents: pass --doc ({", ".join(ids)})')
         items = [it for it in corpus['pages'] if it['doc'] == doc]
         if args.printed_page is not None:
-            hits = [it['pdf_page'] for it in items if str(it['printed_page']) == args.printed_page]
+            hits = [it['pdf_page'] for it in items
+                    if it['printed_page'] is not None and str(it['printed_page']) == args.printed_page]
             if not hits:
-                parser.error(f'No page of {doc} is printed as {args.printed_page}')
+                parser.error(f'no page of {doc} is printed as {args.printed_page}')
             if len(hits) > 1:
-                parser.error(f'Printed page {args.printed_page} occurs on PDF pages {", ".join(map(str, hits))}: '
+                parser.error(f'printed page {args.printed_page} occurs on PDF pages {", ".join(map(str, hits))}: '
                              f'use --pdf-page')
             center = hits[0]
         else:
@@ -379,7 +376,7 @@ def main():
         print(show_pages(corpus, ROOT, doc, center, args.context))
         return
     if not query_terms(args.query) or not 1 <= args.limit <= 20:
-        parser.error('Supply a nonempty query and a limit between 1 and 20')
+        parser.error('supply a nonempty query and a limit between 1 and 20')
     corpus, pages = load()
     results = search(corpus, pages, args.query, args.limit, args.doc)
     print(json.dumps({'documents': ids, 'query': args.query, 'terms': query_terms(args.query), 'results': results,

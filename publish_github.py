@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-TAG_RE = re.compile(r'release-(\d{4})-(\d{2})-(\d{2})')
+TAG_RE = re.compile(r'release-\d{4}-\d{2}-\d{2}')
 BRANCH = 'main'
 
 
@@ -58,9 +58,10 @@ def release_tag(name, cwd=HERE):
         sys.exit(f'{name}: no annotated tag of this name (create it on main: git tag -a {name} -m "...")')
     commit = git('rev-parse', f'{name}^{{commit}}', cwd=cwd)
     upstream = f'refs/remotes/origin/{BRANCH}'
-    if git('rev-parse', '--verify', '-q', upstream, cwd=cwd, check=False).returncode == 0:
-        if git('merge-base', '--is-ancestor', commit, upstream, cwd=cwd, check=False).returncode:
-            sys.exit(f'{name}: the tagged commit is not on origin/{BRANCH}; merge and push it to GitLab first')
+    if git('rev-parse', '--verify', '-q', upstream, cwd=cwd, check=False).returncode:
+        sys.exit(f'{name}: origin/{BRANCH} is unknown here; fetch {BRANCH} from GitLab first (git fetch origin)')
+    if git('merge-base', '--is-ancestor', commit, upstream, cwd=cwd, check=False).returncode:
+        sys.exit(f'{name}: the tagged commit is not on origin/{BRANCH}; merge and push it to GitLab first')
     date = git('for-each-ref', '--format=%(taggerdate:iso-strict)', f'refs/tags/{name}', cwd=cwd)
     return {'name': name, 'commit': commit, 'tree': git('rev-parse', f'{name}^{{tree}}', cwd=cwd), 'date': date}
 
@@ -98,9 +99,9 @@ def main():
     repo = local_setting('AI_TUTOR_GITHUB_REPO')
     token_file = local_setting('AI_TUTOR_GITHUB_TOKEN_FILE')
     if not repo or not re.fullmatch(r'[\w.-]+/[\w.-]+', repo):
-        sys.exit('Set AI_TUTOR_GITHUB_REPO=<owner>/<name> in .env (see .env.example)')
+        sys.exit('set AI_TUTOR_GITHUB_REPO=<owner>/<name> in .env (see .env.example)')
     if not token_file or not Path(token_file).is_file():
-        sys.exit('Set AI_TUTOR_GITHUB_TOKEN_FILE in .env to the file with your GitHub token (see .env.example)')
+        sys.exit('set AI_TUTOR_GITHUB_TOKEN_FILE in .env to the file with your GitHub token (see .env.example)')
     token = Path(token_file).read_text(encoding='utf-8').strip()
     owner = repo.split('/')[0]
     email = local_setting('AI_TUTOR_GITHUB_EMAIL') or f'{owner}@users.noreply.github.com'

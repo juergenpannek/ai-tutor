@@ -2,10 +2,12 @@
 place of GitHub; no network. Run: python3 -m unittest discover tests"""
 import contextlib
 import io
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -28,7 +30,7 @@ class Publish(unittest.TestCase):
 
     def git(self, *args, cwd=None):
         return subprocess.run(['git', *args], cwd=cwd or self.main, capture_output=True, text=True, check=True,
-                              env={**pg.os.environ, **ENV}).stdout.strip()
+                              env={**os.environ, **ENV}).stdout.strip()
 
     def commit(self, text):
         (self.main / 'file.txt').write_text(text, encoding='utf-8')
@@ -108,6 +110,33 @@ class Publish(unittest.TestCase):
         self.release('release-2026-01-02')
         with self.assertRaises(SystemExit):
             self.publish('release-2026-01-02')  # not on origin/main
+
+    def test_origin_main_must_be_known(self):
+        self.commit('one')
+        self.release('release-2026-01-01')
+        self.git('update-ref', '-d', 'refs/remotes/origin/main')
+        with self.assertRaises(SystemExit) as ctx:
+            self.publish('release-2026-01-01')
+        self.assertIn('origin/main is unknown', str(ctx.exception))
+
+
+class LocalSetting(unittest.TestCase):
+    def test_settings_from_the_environment_and_from_env(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            saved, pg.HERE = pg.HERE, Path(tmp)
+            try:
+                (pg.HERE / '.env').write_text('# comment\nAI_TUTOR_X_FILE="$HOME/token"\nAI_TUTOR_X_EMPTY=""\n'
+                                              "AI_TUTOR_X_PLAIN='a/b'\n", encoding='utf-8')
+                env = {k: v for k, v in os.environ.items() if not k.startswith('AI_TUTOR_X_')}
+                with unittest.mock.patch.dict(os.environ, env, clear=True):
+                    self.assertEqual(pg.local_setting('AI_TUTOR_X_FILE'), os.path.expanduser('~/token'))
+                    self.assertIsNone(pg.local_setting('AI_TUTOR_X_EMPTY'))
+                    self.assertIsNone(pg.local_setting('AI_TUTOR_X_MISSING'))
+                    self.assertEqual(pg.local_setting('AI_TUTOR_X_PLAIN'), 'a/b')
+                    os.environ['AI_TUTOR_X_PLAIN'] = 'from/env'
+                    self.assertEqual(pg.local_setting('AI_TUTOR_X_PLAIN'), 'from/env')
+            finally:
+                pg.HERE = saved
 
 
 if __name__ == '__main__':

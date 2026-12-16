@@ -28,6 +28,7 @@ PAGES = {
     'slides': [
         ('Pumpen\n• Bauarten der Pumpen\n• Kreiselpumpe', 'content', '1', 'Pumpen'),
         ('Ventile\n• Rückschlagventil\n• Sicherheitsventil', 'content', '1', 'Ventile'),
+        ('Ende\n• Fragen', 'content', None, 'Ende'),
     ],
 }
 
@@ -137,6 +138,12 @@ class Search(unittest.TestCase):
         self.assertIn('PDF pages 1, 2', out.stderr)
         self.assertIn('Ventile', self.run_cli('page', '--doc', 'slides', '--pdf-page', '2').stdout)
 
+    def test_cli_unnumbered_pages_have_no_printed_number(self):
+        out = self.run_cli('page', '--doc', 'slides', '--printed-page', 'None')
+        self.assertNotEqual(out.returncode, 0)
+        self.assertIn('no page of slides is printed as None', out.stderr)
+        self.assertIn('Ende', self.run_cli('page', '--doc', 'slides', '--pdf-page', '3').stdout)
+
     def test_cli_search_and_docs(self):
         out = json.loads(self.run_cli('search', '--query', 'heat engine', '--limit', '2').stdout)
         self.assertEqual(out['results'][0]['pdf_page'], 3)
@@ -144,6 +151,8 @@ class Search(unittest.TestCase):
 
 
 class OlderCorpus(unittest.TestCase):
+    # The corpus of make_corpus has no "section_path", as the corpora of builds before it was added.
+
     def test_single_document_corpus_is_read(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

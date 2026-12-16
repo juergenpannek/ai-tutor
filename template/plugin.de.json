@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "{{slug}}",
   "version": "{{plugin_version}}",
-  "description": "Dokumentgebundener Lernassistent für {{course}}. Antworten ausschließlich anhand der enthaltenen Unterlagen (Stand {{date}}), mit genauen Fundstellen und ohne ergänzendes Fachwissen.",
+  "description": "Dokumentgebundener Lernassistent für {{course}}. Antworten sollen ausschließlich auf den enthaltenen Unterlagen (Stand {{date}}) beruhen, mit genauen Fundstellen und ohne ergänzendes Fachwissen.",
   "author": {
     "name": "{{author}}"
   },
@@ -11,7 +11,7 @@
       "interface": {
         "displayName": "{{display_name}}",
         "shortDescription": "Tutor mit Belegen aus den Unterlagen",
-        "longDescription": "Beantwortet Fragen zu den Inhalten der Lehrveranstaltung {{course}} von {{author}}: Begriffe, Zusammenhänge, Methoden, Beispiele und Aufgaben. Enthält die freigegebenen Unterlagen (Stand {{date}}) sowie eine Suche mit Seitenzuordnung. Erklärt ausschließlich dokumentierte Inhalte, nennt konkrete Quellen und macht Informationslücken kenntlich. Keine externen Quellen oder Ergänzungen aus Modellwissen. Unterstützt fachliche Prüfungsvorbereitung; keine unbelegten Aussagen zu Prüfungsstoff oder Bewertung.",
+        "longDescription": "Beantwortet Fragen zu den Inhalten der Lehrveranstaltung {{course}} von {{author}}: Begriffe, Zusammenhänge, Methoden, Beispiele und Aufgaben. Enthält die freigegebenen Unterlagen (Stand {{date}}) sowie eine Suche mit Seitenzuordnung. Ist angewiesen, ausschließlich dokumentierte Inhalte zu erklären, konkrete Quellen zu nennen, Informationslücken kenntlich zu machen und keine externen Quellen oder Ergänzungen aus Modellwissen zu verwenden. Unterstützt fachliche Prüfungsvorbereitung; unbelegte Aussagen zu Prüfungsstoff oder Bewertung soll er nicht machen.",
         "developerName": "{{author}}",
         "category": "Education",
         "logo": "./assets/icon.svg",

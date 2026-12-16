@@ -9,6 +9,7 @@
     {"id": "exercises", "title": "Exercise sheets with solutions", "pdf_name": "vorlesungx-exercises.pdf", "path": "../exercises/all-sheets.pdf"}
   ],
   "check_query": "TermX",
+  "targets": ["chatgpt", "claude"],
   "plugin_version": "0.1.0",
   "source": null
 }

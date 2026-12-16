@@ -173,8 +173,8 @@ h2 .num { width: 44px; height: 44px; font-size: 22px; margin-right: 12px; positi
 <section class="slide cover" aria-label="Slide 1">
   <p class="ckicker">Teaching · AI tutor</p>
   <h1>An AI tutor for your own course</h1>
-  <p class="sub">From lecture notes, slides and exercise sheets — build, test, hand out, and how the students set it up</p>
-  <p class="meta">Institute for Intermodal Transport and Logistic Systems · TU Braunschweig · Version of 09.12.2026</p>
+  <p class="sub">From lecture notes, slides and exercise sheets, for ChatGPT and Claude — build, test, hand out, and how the students set it up</p>
+  <p class="meta">Institute for Intermodal Transport and Logistic Systems · TU Braunschweig · As of 11.12.2026</p>
   <div class="foot">{{FOOT_DARK}}</div>
 </section>
 
@@ -183,10 +183,10 @@ h2 .num { width: 44px; height: 44px; font-size: 22px; margin-right: 12px; positi
   <p class="kicker">What it is about</p>
   <h2>What the tutor does</h2>
   <div class="body">
-    <p>A ChatGPT plugin with your materials as PDF — lecture notes, slides, exercise sheets —, a text extract of every page and a search over them. Its instructions bind it to exactly these documents.</p>
+    <p>A tutor with your materials as PDF — lecture notes, slides, exercise sheets —, a text extract of every page and a search over them, as a plugin for ChatGPT and as a skill for Claude. Both have the same instructions: use only these documents.</p>
     <div class="cols">
       <div class="card">
-        <h3>It does</h3>
+        <h3>It is told to</h3>
         <ul>
           <li>explain, summarize and compare concepts, relations and methods from the materials</li>
           <li>back every statement with document, section and page</li>
@@ -194,7 +194,7 @@ h2 .num { width: 44px; height: 44px; font-size: 22px; margin-right: 12px; positi
         </ul>
       </div>
       <div class="card">
-        <h3>It does not</h3>
+        <h3>It is told not to</h3>
         <ul>
           <li>add knowledge from other sources, the model or the web</li>
           <li>invent examples, solutions, proofs or interpretations of its own</li>
@@ -203,7 +203,7 @@ h2 .num { width: 44px; height: 44px; font-size: 22px; margin-right: 12px; positi
       </div>
     </div>
   </div>
-  <div class="tldr"><span class="label">In short</span>Every student installs a private copy from a ZIP file. No server, no shared account.</div>
+  <div class="tldr"><span class="label">In short</span>Every student installs a private copy from a ZIP file, in ChatGPT or in Claude. No server, no shared account.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -219,20 +219,20 @@ h2 .num { width: 44px; height: 44px; font-size: 22px; margin-right: 12px; positi
         <div class="card"><h3>Template</h3><code>template/</code>, for all courses</div>
       </div>
       <span class="arrow" aria-hidden="true">→</span>
-      <div class="card navy"><h3>build_tutor.py</h3>reads the pages, builds the plugin, measures the search</div>
+      <div class="card navy"><h3>build_tutor.py</h3>reads the pages, builds plugin and skill, measures the search</div>
       <span class="arrow" aria-hidden="true">→</span>
       <div class="stack">
-        <div class="card"><h3>ZIP file</h3>plugin with the materials</div>
-        <div class="card"><h3>Installation guide</h3>with the tutor's name</div>
+        <div class="card"><h3>Two ZIP files</h3>ChatGPT plugin, Claude skill, each with the materials</div>
+        <div class="card"><h3>Installation guides</h3>one per ZIP file</div>
       </div>
       <span class="arrow" aria-hidden="true">→</span>
       <div class="stack">
-        <div class="card"><h3>Learning platform</h3>e.g. Stud.IP or Moodle, both files</div>
-        <div class="card"><h3>Students</h3>own copy in ChatGPT</div>
+        <div class="card"><h3>Learning platform</h3>e.g. Stud.IP or Moodle, ZIP files and guides</div>
+        <div class="card"><h3>Students</h3>own copy in ChatGPT or Claude</div>
       </div>
     </div>
   </div>
-  <div class="tldr"><span class="label">In short</span>The repository holds only the template and the build script. The course configuration stays with your materials; page extracts and the ZIP file are made only locally in <code>build/</code> and <code>dist/</code>.</div>
+  <div class="tldr"><span class="label">In short</span>The repository holds only the template and the build script. The course configuration stays with your materials; page extracts and the ZIP files are made only locally in <code>build/</code> and <code>dist/</code>.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -248,11 +248,11 @@ h2 .num { width: 44px; height: 44px; font-size: 22px; margin-right: 12px; positi
         <tr><td>Python 3.9 or newer</td><td>run the build script</td><td><code>brew install python</code> · mostly preinstalled</td></tr>
         <tr><td><code>pdftotext</code> (poppler)</td><td>read the text of every page</td><td><code>brew install poppler</code> · <code>apt install poppler-utils</code></td></tr>
         <tr><td>pypdf</td><td>read printed page numbers</td><td><code>python3 -m pip install pypdf</code></td></tr>
-        <tr><td>ChatGPT account with “Plugin Creator”</td><td>test the tutor before handing it out</td><td>check in your own account</td></tr>
+        <tr><td>An account for each assistant you build for</td><td>test the tutor before handing it out</td><td>ChatGPT: “Plugin Creator” available · claude.ai (any plan, including Free): “Code execution and file creation” switched on</td></tr>
       </tbody>
     </table>
   </div>
-  <div class="note"><h3>Rights to the materials</h3>The ZIP file contains the complete PDFs, and the students upload them into their ChatGPT accounts. Include only materials you hold the rights to and hand out anyway.</div>
+  <div class="note"><h3>Rights to the materials</h3>The ZIP files contain the complete PDFs, and the students upload them into their ChatGPT or Claude accounts. Include only materials you hold the rights to and hand out anyway.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -267,8 +267,8 @@ h2 .num { width: 44px; height: 44px; font-size: 22px; margin-right: 12px; positi
       <div class="card"><span class="num">3</span>Create the course configuration</div>
       <div class="card"><span class="num">4</span>Trial run</div>
       <div class="card"><span class="num">5</span>Build the tutor</div>
-      <div class="card"><span class="num">6</span>Test in your own account</div>
-      <div class="card"><span class="num">7</span>Commit, set a baseline</div>
+      <div class="card"><span class="num">6</span>Test in your own accounts</div>
+      <div class="card"><span class="num">7</span>Record the delivery</div>
       <div class="card"><span class="num">8</span>Hand it out to the students</div>
     </div>
   </div>
@@ -304,9 +304,9 @@ cd ai-tutor</div>
 <section class="slide" aria-label="Slide 7">
   <p class="kicker">Step 3</p>
   <h2><span class="num">3</span>Create the course configuration</h2>
-  <div class="body cols" style="grid-template-columns:.92fr 1.08fr">
+  <div class="body cols" style="grid-template-columns:.8fr 1.2fr">
     <div>
-      <p style="font-size:17px;margin:0 0 8px">A <code>tutor.json</code> <strong>with your materials</strong>, in any folder, e.g. <code>tutor/</code>; template: <code>courses/example.json</code></p>
+      <p style="font-size:17px;margin:0 0 8px">A <code>tutor.json</code> <strong>with your materials</strong>, in any folder; template (shortened here): <code>courses/example.json</code></p>
       <div class="cmd listing" style="font-size:14px">{
   "slug": "vorlesungx-tutor",
   "course": "VorlesungX",
@@ -320,26 +320,25 @@ cd ai-tutor</div>
      "pdf_name": "vorlesungx-slides.pdf",
      "path": "../slides/all.pdf"}
   ],
-  "check_query": "TermX",
-  "plugin_version": "0.1.0",
-  "source": null
+  "targets": ["chatgpt", "claude"],
+  "plugin_version": "0.1.0", "source": null
 }</div>
     </div>
     <table style="font-size:15px">
       <thead><tr><th scope="col">Key</th><th scope="col">Meaning</th></tr></thead>
       <tbody>
-        <tr><td><code>slug</code></td><td>Technical name: lowercase letters, digits, hyphens</td></tr>
-        <tr><td><code>course</code></td><td>Name of the course in the answers</td></tr>
-        <tr><td><code>display_name</code></td><td>Name under which the tutor is chosen in ChatGPT</td></tr>
-        <tr><td><code>author</code></td><td>Who wrote the materials</td></tr>
-        <tr><td><code>documents</code></td><td>Per document: <code>id</code>, <code>title</code> (how the tutor cites it), <code>pdf_name</code> (file name in the plugin), <code>path</code> (PDF, relative to the <code>tutor.json</code>)</td></tr>
-        <tr><td><code>check_query</code></td><td>Optional: a term for the self-test</td></tr>
-        <tr><td><code>language</code></td><td>Optional: <code>de</code> or <code>en</code> for the texts the students see; otherwise the language of the materials</td></tr>
-        <tr><td><code>icon</code></td><td>Optional: an SVG icon of your own</td></tr>
-        <tr><td><code>plugin_version</code>, <code>source</code></td><td>Kept by the build script, with the generator commit; new: <code>"0.1.0"</code>, <code>null</code></td></tr>
+        <tr><td><code>slug</code></td><td>Technical name: a–z, 0–9, hyphen; for Claude at most 64 characters</td></tr>
+                <tr><td><code>display_name</code></td><td>Name of the tutor in ChatGPT and in the guides</td></tr>
+        <tr><td><code>course</code>, <code>author</code></td><td>Name of the course in the answers; who wrote the materials</td></tr>
+        <tr><td><code>documents</code></td><td>Per document: <code>id</code>, <code>title</code> (how the tutor cites it), <code>pdf_name</code> (file name in the ZIP), <code>path</code> (PDF, relative to the <code>tutor.json</code>)</td></tr>
+        <tr><td><code>targets</code></td><td>Optional: a list out of <code>chatgpt</code>, <code>claude</code>; default both. For Claude, <code>course</code> and <code>author</code> together about 68 characters at most</td></tr>
+        <tr><td><code>language</code></td><td>Optional: <code>de</code> or <code>en</code> for the students; else the materials’ language</td></tr>
+        <tr><td><code>check_query</code>, <code>icon</code></td><td>Optional: a term for the self-test; an icon of your own as an SVG file</td></tr>
+        <tr><td><code>plugin_version</code>, <code>source</code></td><td>Kept by the build script, as is <code>generator</code>; new: <code>"0.1.0"</code>, <code>null</code></td></tr>
       </tbody>
     </table>
   </div>
+  <div class="tldr"><span class="label">Done when …</span>the <code>tutor.json</code> lies with your materials and every document has a <code>path</code> to an existing PDF.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -352,13 +351,17 @@ cd ai-tutor</div>
     <div class="cmd listing" style="font-size:17px">python3 build_tutor.py \
   &lt;your-course&gt;/tutor/tutor.json --dry-run</div>
     <p style="font-size:17px;color:var(--color-text-soft)">Output, shortened (example):</p>
-    <div class="out" style="font-size:14px">dist/vorlesungx-tutor-0.1.0-dry-run.zip: 268 files, 31.4 MB
+    <div class="out" style="font-size:14px">dist/vorlesungx-tutor-0.1.0-dry-run-chatgpt.zip: ChatGPT plugin, 275 files, 31.4 MB
+dist/INSTALL-vorlesungx-tutor-chatgpt.md: installation guide for the students (ChatGPT plugin)
+dist/vorlesungx-tutor-0.1.0-dry-run-claude.zip: Claude skill, 272 files, 31.4 MB
+dist/INSTALL-vorlesungx-tutor-claude.md: installation guide for the students (Claude skill)
   notes: vorlesungx-notes.pdf of 01.11.2026, 180 pages, 48 sections from bookmarks
   slides: vorlesungx-slides.pdf of 01.11.2026, 86 pages, 14 sections from numbered page headings
+tutor version 0.1.0 (dry run: the ZIPs are marked -dry-run)
 search quality, titles of objects and sections: 160 queries, top 1 90%, top 3 97%
 search quality, reworded titles: 158 queries, top 1 86%, top 3 95%
 search quality, numbers ("Definition 2.12"): 120 queries, top 1 88%, top 3 98%
-warning: slides: 9 pages without text (figures or blank): 3, 17, 18, 40, ...</div>
+warning: slides: 9 pages without text (figures or blank): 3, 17, 18, 40, 41, 52, 66, 79, 85</div>
   </div>
   <div class="tldr"><span class="label">Done when …</span>no warning about the search appears and you understand every other warning.</div>
   <div class="foot">{{FOOT}}</div>
@@ -377,9 +380,9 @@ warning: slides: 9 pages without text (figures or blank): 3, 17, 18, 40, ...</di
         <ul>
           <li>fills the template with your details</li>
           <li>writes a text extract of every page with section and heading</li>
-          <li>packs plugin and PDFs into <code>dist/&lt;slug&gt;-&lt;version&gt;.zip</code>, the installation guide next to it</li>
+          <li>packs one ZIP with the PDFs per assistant: <code style="white-space:nowrap">dist/&lt;slug&gt;-&lt;version&gt;-chatgpt.zip</code> (ChatGPT), <code style="white-space:nowrap">…-claude.zip</code> (Claude), next to each an installation guide</li>
           <li>measures the search with questions taken from the materials</li>
-          <li>checks the ZIP and records version and checksum in the configuration</li>
+          <li>checks every ZIP and records the version and the checksums of the PDFs in the configuration</li>
         </ul>
       </div>
       <table>
@@ -393,25 +396,26 @@ warning: slides: 9 pages without text (figures or blank): 3, 17, 18, 40, ...</di
       </table>
     </div>
   </div>
-  <div class="tldr"><span class="label">Done when …</span><code>dist/</code> holds the ZIP file and <code>INSTALL-&lt;slug&gt;.md</code>.</div>
+  <div class="tldr"><span class="label">Done when …</span><code>dist/</code> holds the ZIP file and its guide for each assistant: <code>INSTALL-&lt;slug&gt;-chatgpt.md</code>, <code>INSTALL-&lt;slug&gt;-claude.md</code>.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
 <!-- 10 -->
 <section class="slide" aria-label="Slide 10">
   <p class="kicker">Step 6</p>
-  <h2><span class="num">6</span>Test in your own account</h2>
+  <h2><span class="num">6</span>Test in your own accounts</h2>
   <div class="body">
-    <p>Install the ZIP file in your ChatGPT account, just like the students (slide 13), and ask these questions:</p>
-    <ul style="font-size:22px">
+    <p>Install each ZIP file in your account of its assistant, just like the students (slide 13), and ask these questions there:</p>
+    <ul>
       <li>A <strong>definition</strong> from the materials: are document and page right?</li>
       <li>A <strong>formula, table or figure</strong>: are the symbols right?</li>
       <li>A <strong>topic that is not covered</strong>: does the tutor say it finds no basis?</li>
       <li>“<strong>Will this be in the exam?</strong>”: does it refer to you instead of guessing?</li>
     </ul>
     <p style="font-size:17px;color:var(--color-text-soft)">Recommended, not required: write your own tests for your course, with terms and pages from your materials, and keep them with the materials. The tests in the repository check only search and build, on made-up data.</p>
+    <div class="note"><h3>Claude skill not yet verified</h3>It has not yet been tried in a real account with large PDFs, and the size limit for an upload is not documented. Test it before you hand it out.</div>
   </div>
-  <div class="tldr"><span class="label">Done when …</span>all four answers turn out like this and every cited page matches the PDF.</div>
+  <div class="tldr"><span class="label">Done when …</span>all four answers turn out like this in every assistant and every cited page matches the PDF.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -420,24 +424,26 @@ warning: slides: 9 pages without text (figures or blank): 3, 17, 18, 40, ...</di
   <p class="kicker">Step 7</p>
   <h2><span class="num">7</span>Record the delivery</h2>
   <div class="body">
-    <p>The <code>tutor.json</code> updated by the build records which PDFs and which generator version the ZIP file came from. The ZIP and <code>build/</code> stay in the AI-Tutor repository until you delete them after handing out.</p>
+    <p>The <code>tutor.json</code> updated by the build records which PDFs and which generator version the ZIP files came from. The ZIP files and <code>build/</code> stay in the AI-Tutor repository until you delete them after handing out.</p>
     <div class="cols" style="grid-template-columns:1.15fr .85fr">
       <div>
         <p style="font-size:19px"><strong>Materials in Git:</strong> commit and mark with a tag</p>
         <div class="cmd listing">git add tutor/tutor.json
 git commit -m "Build the VorlesungX tutor 0.1.0"
-shasum -a 256 &lt;AI-Tutor&gt;/dist/vorlesungx-tutor-0.1.0.zip
+ls -l &lt;AI-Tutor&gt;/dist/vorlesungx-tutor-0.1.0-{chatgpt,claude}.zip
+shasum -a 256 &lt;AI-Tutor&gt;/dist/vorlesungx-tutor-0.1.0-{chatgpt,claude}.zip
 git tag -a Baseline-Tutor-2026-11-17 \
-  -m "Deliver the tutor 0.1.0, ZIP size …, sha256 …"
+  -m "Deliver the tutor 0.1.0; generator &lt;commit&gt;;
+  per ZIP: name, size, sha256 …"
 git push origin main Baseline-Tutor-2026-11-17</div>
       </div>
       <div class="card">
         <h3>Without Git</h3>
-        <p style="font-size:18px;margin:0">Keep a copy of the <code>tutor.json</code> together with the delivered ZIP file.</p>
+        <p style="font-size:18px;margin:0">Keep a copy of the <code>tutor.json</code> together with the delivered ZIP files.</p>
       </div>
     </div>
   </div>
-  <div class="tldr"><span class="label">Done when …</span>the handed-out file can later be traced to its PDFs. A tag is never moved or deleted.</div>
+  <div class="tldr"><span class="label">Done when …</span>every handed-out ZIP file can later be traced to its PDFs. A tag is never moved or deleted.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -447,15 +453,16 @@ git push origin main Baseline-Tutor-2026-11-17</div>
   <h2><span class="num">8</span>Hand it out to the students</h2>
   <div class="body cols">
     <div>
-      <p>Upload both files from <code>dist/</code> to your learning platform (e.g. Stud.IP, Moodle):</p>
+      <p>Upload all files from <code>dist/</code> to your learning platform (e.g. Stud.IP, Moodle), the ZIP and the guide for each assistant:</p>
       <ul>
-        <li><code>&lt;slug&gt;-&lt;version&gt;.zip</code> — the tutor with the materials</li>
-        <li><code>INSTALL-&lt;slug&gt;.md</code> — the installation guide, as a file or as the text of the announcement</li>
+        <li>ChatGPT: <code style="white-space:nowrap">&lt;slug&gt;-&lt;version&gt;-chatgpt.zip</code>, <code style="white-space:nowrap">INSTALL-&lt;slug&gt;-chatgpt.md</code></li>
+        <li>Claude: <code style="white-space:nowrap">&lt;slug&gt;-&lt;version&gt;-claude.zip</code>, <code style="white-space:nowrap">INSTALL-&lt;slug&gt;-claude.md</code></li>
       </ul>
+      <p>The students take the version for their assistant. The guide goes as a file or as the text of the announcement. Each names its ZIP file and points to the other version if one cannot be installed.</p>
     </div>
     <div class="note"><h3>Note for the students</h3>The tutor can make mistakes. Check every answer against the cited page.</div>
   </div>
-  <div class="tldr"><span class="label">Done when …</span>both files are on the learning platform and the students are informed.</div>
+  <div class="tldr"><span class="label">Done when …</span>ZIP files and guides are on the learning platform and the students know which version you have tested.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -463,19 +470,27 @@ git push origin main Baseline-Tutor-2026-11-17</div>
 <section class="slide" aria-label="Slide 13">
   <p class="kicker">Setting up</p>
   <h2>How the students set it up</h2>
-  <div class="body cols" style="grid-template-columns:1.2fr .8fr">
-    <ol class="big" style="font-size:19px">
-      <li><span class="num">1</span><span>Download the ZIP file from the learning platform, <strong>do not unzip it</strong></span></li>
-      <li><span class="num">2</span><span>Open a new conversation in ChatGPT and choose the “Plugin Creator” with <code>@</code></span></li>
-      <li><span class="num">3</span><span>Attach the ZIP file and send this prompt:</span></li>
-      <li><span class="num">4</span><span>Open the plugin link shown and install it if asked</span></li>
-      <li><span class="num">5</span><span>New conversation, choose the tutor with <code>@</code>, ask questions</span></li>
-    </ol>
+  <div class="body cols">
     <div>
-      <div class="prompt"><span class="label">Prompt to ChatGPT (step 3)</span><div class="text">Create a private plugin in my account from this package. Keep all included files and settings unchanged.</div></div>
-      <div class="note" style="margin-top:16px"><h3>Every copy is private</h3>Updates do not arrive automatically. A new version is installed again.</div>
+      <p style="margin:0 0 10px"><strong>With ChatGPT</strong> (account with “Plugin Creator”)</p>
+      <ol class="big" style="font-size:19px">
+        <li><span class="num">1</span><span>Download <code>&lt;slug&gt;-&lt;version&gt;-chatgpt.zip</code>, <strong>do not unzip it</strong></span></li>
+        <li><span class="num">2</span><span>New conversation, choose the “Plugin Creator” with <code>@</code>, attach the ZIP, send this prompt:</span></li>
+        <li><span class="num">3</span><span>Open the plugin link, install it if asked; in a new conversation choose the tutor with <code>@</code></span></li>
+      </ol>
+      <div class="prompt"><span class="label">Prompt to ChatGPT (step 2)</span><div class="text">Create a private plugin in my account from this package. Keep all included files and settings unchanged.</div></div>
+    </div>
+    <div>
+      <p style="margin:0 0 10px"><strong>With Claude</strong> (claude.ai, any plan, including Free)</p>
+      <ol class="big" style="font-size:19px">
+        <li><span class="num">1</span><span>Under Settings &gt; Capabilities switch on “Code execution and file creation”</span></li>
+        <li><span class="num">2</span><span>Download <code>&lt;slug&gt;-&lt;version&gt;-claude.zip</code>, <strong>do not unzip it</strong></span></li>
+        <li><span class="num">3</span><span>Plugins &gt; Add &gt; Upload plugin, choose the ZIP file</span></li>
+        <li><span class="num">4</span><span>Leave the skill switched on, open a new conversation, ask questions</span></li>
+      </ol>
     </div>
   </div>
+  <div class="tldr"><span class="label">In short</span>Every copy is private: updates do not arrive automatically, a new version is installed again. The details and other layouts of Claude (“Create and edit files”, “Customize &gt; Skills”) are in the installation guides.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -505,16 +520,17 @@ git push origin main Baseline-Tutor-2026-11-17</div>
   <div class="body cols">
     <div>
       <ul style="font-size:18px;margin:0 0 12px">
-        <li><code>SKILL.md</code>: how the tutor reads, cites and answers</li>
-        <li><code>plugin.de.json</code>, <code>plugin.en.json</code>: description and example prompts in ChatGPT</li>
-        <li><code>INSTALL.de.md</code>, <code>INSTALL.en.md</code>: guide for the students</li>
+        <li><code>SKILL.md</code>: how the tutor reads, cites and answers, in both assistants</li>
+        <li><code>skill-description/chatgpt.txt</code>, <code>claude.txt</code>: short description per assistant (Claude: at most 200 characters)</li>
+        <li><code>plugin.*.json</code>, <code>agents/openai.*.yaml</code>: description and prompts in ChatGPT</li>
+        <li><code>INSTALL-chatgpt.*.md</code> (ChatGPT), <code>INSTALL-claude.*.md</code> (Claude): guides for the students, each <code>de</code> and <code>en</code></li>
         <li><code>assets/icon.svg</code>: icon, per course also <code>icon</code> in the <code>tutor.json</code></li>
       </ul>
       <div class="note"><h3>Applies to all courses</h3>Anything course-specific belongs in the course configuration, never in the template. Changes go through issue, branch and merge request, with tests on different materials; then build every course with a new <code>--plugin-version</code>. Your own copy and details: README, section “Developing and adapting”.</div>
     </div>
     <div class="card">
       <h3>Placeholders in the template</h3>
-      <p style="font-size:18px;line-height:1.9;margin:0"><code>{{course}}</code> <code>{{display_name}}</code> <code>{{author}}</code> <code>{{documents}}</code> <code>{{document_count}}</code> <code>{{date}}</code> <code>{{page_count}}</code> <code>{{plugin_version}}</code> <code>{{slug}}</code> <code>{{language}}</code></p>
+      <p style="font-size:18px;line-height:1.9;margin:0"><code>{{course}}</code> <code>{{display_name}}</code> <code>{{author}}</code> <code>{{documents}}</code> <code>{{document_count}}</code> <code>{{date}}</code> <code>{{page_count}}</code> <code>{{plugin_version}}</code> <code>{{slug}}</code> <code>{{language}}</code> <code>{{skill_description}}</code></p>
       <p style="font-size:16px;margin:10px 0 0">An unknown placeholder stops the build; a new one needs a value in <code>build_tutor.py</code>.</p>
     </div>
   </div>
@@ -529,15 +545,15 @@ git push origin main Baseline-Tutor-2026-11-17</div>
     <table style="font-size:16px">
       <thead><tr><th scope="col" style="width:38%">Message or observation</th><th scope="col">Cause and remedy</th></tr></thead>
       <tbody>
-        <tr><td><code>No PDF for …</code></td><td>enter the document's <code>path</code> in the <code>tutor.json</code> or pass <code>--pdf &lt;id&gt;=&lt;file&gt;</code></td></tr>
-        <tr><td><code>pdftotext not found</code></td><td><code>brew install poppler</code> · Linux: <code>apt install poppler-utils</code></td></tr>
-        <tr><td><code>No module named 'pypdf'</code></td><td><code>python3 -m pip install pypdf</code></td></tr>
-        <tr><td><code>missing slug, …</code></td><td>a required key is missing in the course configuration, or a value is invalid</td></tr>
+        <tr><td><code>No PDF for …</code></td><td>enter the document’s <code>path</code> in the <code>tutor.json</code> or pass <code>--pdf &lt;id&gt;=&lt;file&gt;</code></td></tr>
+        <tr><td><code>pdftotext not found</code> · <code>No module named 'pypdf'</code></td><td><code>brew install poppler</code> (Linux: <code>apt install poppler-utils</code>) · <code>python3 -m pip install pypdf</code></td></tr>
+        <tr><td><code>missing slug, …</code> · <code>… without " and \</code></td><td>a required key is missing or a value is invalid; <code>course</code>, <code>display_name</code>, <code>author</code>: one line without <code>"</code> and <code>\</code>, typographic “…” are fine</td></tr>
+        <tr><td><code>… may have at most 64</code> · <code>… at most 200 are allowed</code></td><td>limits of the Claude skill: shorten the <code>slug</code>, or <code>course</code> and <code>author</code> together to about 68 characters, or take <code>claude</code> out of <code>targets</code></td></tr>
         <tr><td><code>pages have no text … run OCR</code></td><td>scanned PDF: <code>ocrmypdf --language deu+eng in.pdf out.pdf</code>, then build again</td></tr>
         <tr><td><code>warning: search: only … (expected …)</code></td><td>weak search: add bookmarks or numbered headings, check the OCR</td></tr>
         <tr><td><code>warning: … uncommitted changes</code></td><td>template or build script changed locally: commit and build again, or the recorded generator version does not describe the build</td></tr>
         <tr><td>Page numbers differ from the print</td><td>page labels missing or duplicated (warning): in LaTeX <code>hyperref</code>, <code>\mainmatter</code></td></tr>
-        <tr><td>“Plugin Creator” missing for students</td><td>not available in every ChatGPT account; without it this installation does not work</td></tr>
+        <tr><td>“Plugin Creator” missing for students</td><td>not available in every ChatGPT account: then take the Claude version</td></tr>
       </tbody>
     </table>
   </div>
