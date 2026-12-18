@@ -38,9 +38,15 @@ OBJECT_KINDS = ('Definition|Theorem|Lemma|Corollary|Proposition|Algorithm|Remark
                 'Exercise|Task|Question|Solution|Proof|Satz|Korollar|Folgerung|Bemerkung|Beispiel|Annahme|'
                 'Algorithmus|Übungsaufgabe|Aufgabe|Übung|Lösung|Beweis|Frage|Merke')
 SECTION_WORDS = {'section', 'sectio', 'chapter', 'kapitel', 'abschnitt', 'unterabschnitt', 'part', 'teil'}
-# Kind, optional number, then a title in parentheses or after a colon, or nothing else on the line
-OBJECT_RE = re.compile(r'^[ \t]*(' + OBJECT_KINDS + r')\b(?:[ \t]+(\d+(?:\.\d+)*[a-z]?))?[ \t]*'
-                       r'(?:\(([^)\n]{1,90})\)|[:.][ \t]*([^\n]{0,90})|(?=\n|$))', re.M | re.I)
+# Kind, optional number, then a title in parentheses or after a colon, or nothing else on the line;
+# after a number also a title after white space and an optional dash (parse_objects keeps it only if
+# it starts with a capital: 'Satz 4.1 Sei x', not 'Satz 4.1 folgt'). The number is taken whole or not at
+# all, so that backtracking cannot read 'Satz 4.1' as 'Satz 4' with the title '1'.
+OBJECT_RE = re.compile(r'^[ \t]*(' + OBJECT_KINDS + r')\b(?:[ \t]+(\d+(?:\.\d+)*[a-z]?)(?!\w|\.\d))?[ \t]*'
+                       r'(?:\(([^)\n]{1,90})\)|[:.][ \t]*([^\n]{0,90})|(?=\n|$)'
+                       r'|(?(2)(?<=[ \t])(?:[-–—][ \t]+)?([^\W\d_][^\n]{0,89})|(?!)))', re.M | re.I)
+# A title that begins with a kind and a number: the line is a row of labels (table head, figure), no heading
+LABEL_RE = re.compile(r'(?:' + OBJECT_KINDS + r')[ \t]+\d', re.I)
 NUMBER_RE = re.compile(r'^\d+(?:\.\d+)*[a-z]?$')
 TITLE_NUMBER_RE = re.compile(r'^\s*(\d+(?:\.\d+)*|[IVXLC]{2,}|[IVXLC](?=\.)|[A-H](?=\.?\s))\.?\s+(.*)$')
 
@@ -84,6 +90,8 @@ def stem(token):
     Applied until nothing changes, so that every inflected form of a word ends in
     the same stem (configurations -> configuration -> configuratio)."""
     token = IRREGULAR.get(token, token)
+    if token.endswith('ues') and len(token) > 3:
+        token = token[:-1]  # values -> value before fold() hides the 'ue' and the 'us' rule keeps the 's'
     token = fold(token)
     if len(token) <= 3 or NUMBER_RE.match(token):
         return token
@@ -126,6 +134,25 @@ def query_numbers(query):
     return numbers, kinds, section
 
 
+# Where the page extracts of a document are bundled in one file (references/<id>.md, path in the corpus
+# references/<id>.md#pdf-NNN), every page begins with this line
+PAGE_MARK = re.compile(r'\n<a id="(pdf-\d+)"></a>\n')
+
+
+def read_extract(root, path, bundles):
+    """Text of the page extract at path: a file of its own (references/<id>/pdf-NNN.md), or a page in the
+    bundle of its document (references/<id>.md#pdf-NNN). bundles caches the bundles read so far."""
+    file, _, page = path.partition('#')
+    if not page:
+        return (root / file).read_text(encoding='utf-8')
+    if file not in bundles:
+        parts = PAGE_MARK.split((root / file).read_text(encoding='utf-8'))
+        bundles[file] = {}
+        for name, text in zip(parts[1::2], parts[2::2]):
+            bundles[file].setdefault(name, text[:-1] if text.endswith('\n') else text)
+    return bundles[file][page]
+
+
 def body_of(raw):
     return raw.split('<!-- SOURCE TEXT -->\n', 1)[1] if '<!-- SOURCE TEXT -->\n' in raw else raw
 
@@ -134,7 +161,13 @@ def parse_objects(body):
     """Objects that start on this page: definitions, theorems, examples, exercises,
     solutions ..., numbered or not: [(label, kind stem, number, title stems)]."""
     found, seen = [], set()
-    for kind, number, paren, after in OBJECT_RE.findall(body):
+    for kind, number, paren, after, run_on in OBJECT_RE.findall(body):
+        if run_on:
+            # not a reference in running text ('Theorem 4.1 and Lemma 3.2 show ...') and not a row of
+            # labels from a table or figure ('Task 1   Task 2   Task 3')
+            if not run_on[0].isupper() or LABEL_RE.match(run_on):
+                continue
+            after = run_on
         title = (paren or after or '').strip(' .:')
         if not number and not title and not re.fullmatch(r'\w+', kind):
             continue
@@ -159,9 +192,9 @@ def contains_sequence(haystack, needle):
 
 def load(root=ROOT):
     corpus = read_corpus(root)
-    pages = []
+    pages, bundles = [], {}
     for item in corpus['pages']:
-        body = body_of((root / item['path']).read_text(encoding='utf-8'))
+        body = body_of(read_extract(root, item['path'], bundles))
         toks = tokens(body)
         objs = parse_objects(body)
         pages.append({'item': item, 'body': body, 'tokens': toks, 'counts': Counter(toks), 'objs': objs,
@@ -309,9 +342,9 @@ def excerpt_position(body, needle):
 
 def show_pages(corpus, root, doc, center, context):
     items = [it for it in corpus['pages'] if it['doc'] == doc]
-    parts = []
+    parts, bundles = [], {}
     for n in range(max(1, center - context), min(len(items), center + context) + 1):
-        parts.append((root / items[n - 1]['path']).read_text(encoding='utf-8'))
+        parts.append(read_extract(root, items[n - 1]['path'], bundles))
     return '\n\n'.join(parts)
 
 

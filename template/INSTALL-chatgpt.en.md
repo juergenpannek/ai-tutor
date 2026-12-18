@@ -21,4 +21,4 @@ This is an instruction to ChatGPT, not a technical restriction: ChatGPT may stil
 
 You receive your own private copy. Updates to the course materials or to the tutor itself are not applied automatically; follow the lecturers’ instructions when a new version is provided. Then repeat the installation with the new ZIP file, remove or replace the old plugin and use the new version.
 
-If the “Plugin Creator” is unavailable in your account, the tutor cannot be installed this way. In that case take the Claude version, if the lecturers provide one.
+If the “Plugin Creator” is unavailable in your account, the tutor cannot be installed this way. In that case take the version for Claude, Gemini or Chat AI, if the lecturers provide one.

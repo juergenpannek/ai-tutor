@@ -17,4 +17,4 @@ This is an instruction to Claude, not a technical restriction: Claude may still 
 
 You receive your own private copy. Updates to the course materials or to the tutor itself are not applied automatically; follow the lecturers’ instructions when a new version is provided. Then upload the new ZIP file and remove or replace the old skill.
 
-If “Code execution and file creation” (or “Create and edit files”) is not turned on in your account, the tutor does not work. In organization accounts (Team or Enterprise), administrators may have turned off uploading skills; in that case the tutor cannot be installed this way. Take the ChatGPT version instead, if the lecturers provide one.
+If “Code execution and file creation” (or “Create and edit files”) is not turned on in your account, the tutor does not work. In organization accounts (Team or Enterprise), administrators may have turned off uploading skills; in that case the tutor cannot be installed this way. Take the version for ChatGPT, Gemini or Chat AI instead, if the lecturers provide one.

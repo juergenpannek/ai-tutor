@@ -173,8 +173,8 @@ h2 .num { width: 44px; height: 44px; font-size: 22px; margin-right: 12px; positi
 <section class="slide cover" aria-label="Slide 1">
   <p class="ckicker">Teaching · AI tutor</p>
   <h1>An AI tutor for your own course</h1>
-  <p class="sub">From lecture notes, slides and exercise sheets, for ChatGPT and Claude — build, test, hand out, and how the students set it up</p>
-  <p class="meta">Institute for Intermodal Transport and Logistic Systems · TU Braunschweig · As of 11.12.2026</p>
+  <p class="sub">From lecture notes, slides and exercise sheets, for ChatGPT and Claude, optionally Gemini and Chat&nbsp;AI — build, test, hand out, and how the students set it up</p>
+  <p class="meta">Institute for Intermodal Transport and Logistic Systems · TU Braunschweig · As of 17.12.2026</p>
   <div class="foot">{{FOOT_DARK}}</div>
 </section>
 
@@ -183,7 +183,7 @@ h2 .num { width: 44px; height: 44px; font-size: 22px; margin-right: 12px; positi
   <p class="kicker">What it is about</p>
   <h2>What the tutor does</h2>
   <div class="body">
-    <p>A tutor with your materials as PDF — lecture notes, slides, exercise sheets —, a text extract of every page and a search over them, as a plugin for ChatGPT and as a skill for Claude. Both have the same instructions: use only these documents.</p>
+    <p>A tutor with your materials as PDF — lecture notes, slides, exercise sheets —, a text extract of every page and a search over them, as a plugin for ChatGPT and as a skill for Claude, optionally also for Gemini or as a persona for Chat&nbsp;AI (there with the service’s own search). All have the same instructions: use only these documents.</p>
     <div class="cols">
       <div class="card">
         <h3>It is told to</h3>
@@ -203,7 +203,7 @@ h2 .num { width: 44px; height: 44px; font-size: 22px; margin-right: 12px; positi
       </div>
     </div>
   </div>
-  <div class="tldr"><span class="label">In short</span>Every student installs a private copy from a ZIP file, in ChatGPT or in Claude. No server, no shared account.</div>
+  <div class="tldr"><span class="label">In short</span>Every student installs a private copy from a ZIP file, in ChatGPT or Claude, optionally Gemini, or imports a persona file into Chat&nbsp;AI. No server of your own, no shared account.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -219,20 +219,20 @@ h2 .num { width: 44px; height: 44px; font-size: 22px; margin-right: 12px; positi
         <div class="card"><h3>Template</h3><code>template/</code>, for all courses</div>
       </div>
       <span class="arrow" aria-hidden="true">→</span>
-      <div class="card navy"><h3>build_tutor.py</h3>reads the pages, builds plugin and skill, measures the search</div>
+      <div class="card navy"><h3>build_tutor.py</h3>reads the pages, builds plugin, skills and persona, measures the search</div>
       <span class="arrow" aria-hidden="true">→</span>
       <div class="stack">
-        <div class="card"><h3>Two ZIP files</h3>ChatGPT plugin, Claude skill, each with the materials</div>
-        <div class="card"><h3>Installation guides</h3>one per ZIP file</div>
+        <div class="card"><h3>Tutor files</h3>ChatGPT plugin, Claude skill, optionally Gemini skill (ZIP, each with the materials) and Chat&nbsp;AI persona (JSON)</div>
+        <div class="card"><h3>Installation guides</h3>one per tutor file</div>
       </div>
       <span class="arrow" aria-hidden="true">→</span>
       <div class="stack">
-        <div class="card"><h3>Learning platform</h3>e.g. Stud.IP or Moodle, ZIP files and guides</div>
-        <div class="card"><h3>Students</h3>own copy in ChatGPT or Claude</div>
+        <div class="card"><h3>Learning platform</h3>e.g. Stud.IP or Moodle, tutor files and guides</div>
+        <div class="card"><h3>Students</h3>own copy in ChatGPT, Claude, Gemini or Chat&nbsp;AI</div>
       </div>
     </div>
   </div>
-  <div class="tldr"><span class="label">In short</span>The repository holds only the template and the build script. The course configuration stays with your materials; page extracts and the ZIP files are made only locally in <code>build/</code> and <code>dist/</code>.</div>
+  <div class="tldr"><span class="label">In short</span>The repository holds only the template and the build script. The course configuration stays with your materials; page extracts and the tutor files are made only locally in <code>build/</code> and <code>dist/</code>.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -244,15 +244,15 @@ h2 .num { width: 44px; height: 44px; font-size: 22px; margin-right: 12px; positi
     <table>
       <thead><tr><th scope="col">What</th><th scope="col">What for</th><th scope="col">Installation (macOS · Linux)</th></tr></thead>
       <tbody>
-        <tr><td>Git, access to the repository</td><td>get the repository</td><td>private: ask the maintainers for an invitation (role Reporter)</td></tr>
+        <tr><td>Git, the repository</td><td>get the repository</td><td>public on GitHub, no account or invitation needed; address: where you got this guide</td></tr>
         <tr><td>Python 3.9 or newer</td><td>run the build script</td><td><code>brew install python</code> · mostly preinstalled</td></tr>
-        <tr><td><code>pdftotext</code> (poppler)</td><td>read the text of every page</td><td><code>brew install poppler</code> · <code>apt install poppler-utils</code></td></tr>
+        <tr><td><code>pdftotext</code> (poppler)</td><td>read the text of every page</td><td><code>brew install poppler</code> · <code>sudo apt install poppler-utils</code></td></tr>
         <tr><td>pypdf</td><td>read printed page numbers</td><td><code>python3 -m pip install pypdf</code></td></tr>
-        <tr><td>An account for each assistant you build for</td><td>test the tutor before handing it out</td><td>ChatGPT: “Plugin Creator” available · claude.ai (any plan, including Free): “Code execution and file creation” switched on</td></tr>
+        <tr><td>An account for each assistant you build for</td><td>test the tutor before handing it out</td><td>ChatGPT: “Plugin Creator” available · claude.ai (any plan, including Free): “Code execution and file creation” switched on · Gemini: gemini.google.com, aged 18 or over · Chat&nbsp;AI: an Academic Cloud account</td></tr>
       </tbody>
     </table>
   </div>
-  <div class="note"><h3>Rights to the materials</h3>The ZIP files contain the complete PDFs, and the students upload them into their ChatGPT or Claude accounts. Include only materials you hold the rights to and hand out anyway.</div>
+  <div class="note"><h3>Rights to the materials</h3>The ZIP files contain the complete PDFs, and the students upload them into their ChatGPT, Claude or Gemini accounts; for Chat&nbsp;AI they lie in a shared collection on the service (“publicly readable”: for everyone signed in there). Include only materials you hold the rights to and hand out anyway.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -285,7 +285,7 @@ h2 .num { width: 44px; height: 44px; font-size: 22px; margin-right: 12px; positi
       <p><strong>1 · Get the repository</strong></p>
       <div class="cmd listing">git clone &lt;address of the repository&gt;
 cd ai-tutor</div>
-      <p style="font-size:18px">The address comes with the invitation; the repository is private. If you have it already: <code>git pull</code>.</p>
+      <p style="font-size:18px">The repository is public on GitHub; the address is where you got this guide. If you have it already: <code>git pull</code>.</p>
     </div>
     <div style="font-size:19px">
       <p><strong>2 · Check the materials</strong> — notes, slides, exercise sheets, exactly in the version the students get:</p>
@@ -293,10 +293,11 @@ cd ai-tutor</div>
         <li><strong>Text, not images:</strong> run OCR on scans first</li>
         <li><strong>Bookmarks</strong> give the sections; otherwise numbered headings</li>
         <li><strong>Page numbers</strong> as page labels or in head or foot lines</li>
+        <li><strong>Chat&nbsp;AI:</strong> upload the same PDFs to a collection (Arcana) on the service, each named as its <code>pdf_name</code> (step&nbsp;3)</li>
       </ul>
     </div>
   </div>
-  <div class="tldr"><span class="label">Done when …</span>you have the repository and every document as a PDF with text.</div>
+  <div class="tldr"><span class="label">Done when …</span>you have the repository and every document as a PDF with text, for Chat&nbsp;AI also in the collection.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -325,16 +326,15 @@ cd ai-tutor</div>
 }</div>
     </div>
     <table style="font-size:15px">
-      <thead><tr><th scope="col">Key</th><th scope="col">Meaning</th></tr></thead>
+      <thead><tr><th scope="col" style="width:27%">Key</th><th scope="col">Meaning</th></tr></thead>
       <tbody>
         <tr><td><code>slug</code></td><td>Technical name: a–z, 0–9, hyphen; for Claude at most 64 characters</td></tr>
-                <tr><td><code>display_name</code></td><td>Name of the tutor in ChatGPT and in the guides</td></tr>
-        <tr><td><code>course</code>, <code>author</code></td><td>Name of the course in the answers; who wrote the materials</td></tr>
-        <tr><td><code>documents</code></td><td>Per document: <code>id</code>, <code>title</code> (how the tutor cites it), <code>pdf_name</code> (file name in the ZIP), <code>path</code> (PDF, relative to the <code>tutor.json</code>)</td></tr>
-        <tr><td><code>targets</code></td><td>Optional: a list out of <code>chatgpt</code>, <code>claude</code>; default both. For Claude, <code>course</code> and <code>author</code> together about 68 characters at most</td></tr>
+        <tr><td><code>display_name</code>, <code>course</code>, <code>author</code></td><td>Name of the tutor (ChatGPT, guides); name of the course; who wrote the materials</td></tr>
+        <tr><td><code>documents</code></td><td>Per document: <code>id</code>, <code>title</code> (how the tutor cites it), <code>pdf_name</code> (name in ZIP and Chat&nbsp;AI collection), <code>path</code> (relative to the <code>tutor.json</code>)</td></tr>
+        <tr><td><code>targets</code></td><td>Optional: <code>chatgpt</code>, <code>claude</code>, <code>gemini</code>, <code>chatai</code>; default the first two. Chat&nbsp;AI: <code>"chatai": {"arcana": "&lt;owner&gt;/&lt;name&gt;"}</code>, your collection</td></tr>
         <tr><td><code>language</code></td><td>Optional: <code>de</code> or <code>en</code> for the students; else the materials’ language</td></tr>
-        <tr><td><code>check_query</code>, <code>icon</code></td><td>Optional: a term for the self-test; an icon of your own as an SVG file</td></tr>
-        <tr><td><code>plugin_version</code>, <code>source</code></td><td>Kept by the build script, as is <code>generator</code>; new: <code>"0.1.0"</code>, <code>null</code></td></tr>
+        <tr><td><code>check_query</code>, <code>icon</code></td><td>Optional: a term for the self-test; your own icon (SVG); <code>toc_heading</code>, <code>index_heading</code>: see README</td></tr>
+        <tr><td><code>plugin_version</code></td><td>Kept by the build, like <code>source</code>, <code>generator</code>; new: <code>"0.1.0"</code>, <code>null</code></td></tr>
       </tbody>
     </table>
   </div>
@@ -380,7 +380,7 @@ warning: slides: 9 pages without text (figures or blank): 3, 17, 18, 40, 41, 52,
         <ul>
           <li>fills the template with your details</li>
           <li>writes a text extract of every page with section and heading</li>
-          <li>packs one ZIP with the PDFs per assistant: <code style="white-space:nowrap">dist/&lt;slug&gt;-&lt;version&gt;-chatgpt.zip</code> (ChatGPT), <code style="white-space:nowrap">…-claude.zip</code> (Claude), next to each an installation guide</li>
+          <li>packs one ZIP with the PDFs per assistant: <code style="white-space:nowrap">dist/&lt;slug&gt;-&lt;version&gt;-chatgpt.zip</code>, <code style="white-space:nowrap">…-claude.zip</code>, optionally <code style="white-space:nowrap">…-gemini.zip</code>; for Chat&nbsp;AI the persona <code style="white-space:nowrap">…-chatai.json</code>; next to each an installation guide</li>
           <li>measures the search with questions taken from the materials</li>
           <li>checks every ZIP and records the version and the checksums of the PDFs in the configuration</li>
         </ul>
@@ -396,7 +396,7 @@ warning: slides: 9 pages without text (figures or blank): 3, 17, 18, 40, 41, 52,
       </table>
     </div>
   </div>
-  <div class="tldr"><span class="label">Done when …</span><code>dist/</code> holds the ZIP file and its guide for each assistant: <code>INSTALL-&lt;slug&gt;-chatgpt.md</code>, <code>INSTALL-&lt;slug&gt;-claude.md</code>.</div>
+  <div class="tldr"><span class="label">Done when …</span><code>dist/</code> holds the tutor file and its guide <code>INSTALL-&lt;slug&gt;-&lt;target&gt;.md</code> for each assistant.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -405,15 +405,15 @@ warning: slides: 9 pages without text (figures or blank): 3, 17, 18, 40, 41, 52,
   <p class="kicker">Step 6</p>
   <h2><span class="num">6</span>Test in your own accounts</h2>
   <div class="body">
-    <p>Install each ZIP file in your account of its assistant, just like the students (slide 13), and ask these questions there:</p>
+    <p>Install each tutor file in your account, like the students (slide 13), for Chat&nbsp;AI with the PDFs in your collection, and ask these questions there:</p>
     <ul>
       <li>A <strong>definition</strong> from the materials: are document and page right?</li>
       <li>A <strong>formula, table or figure</strong>: are the symbols right?</li>
       <li>A <strong>topic that is not covered</strong>: does the tutor say it finds no basis?</li>
       <li>“<strong>Will this be in the exam?</strong>”: does it refer to you instead of guessing?</li>
     </ul>
-    <p style="font-size:17px;color:var(--color-text-soft)">Recommended, not required: write your own tests for your course, with terms and pages from your materials, and keep them with the materials. The tests in the repository check only search and build, on made-up data.</p>
-    <div class="note"><h3>Claude skill not yet verified</h3>It has not yet been tried in a real account with large PDFs, and the size limit for an upload is not documented. Test it before you hand it out.</div>
+    <p style="font-size:17px;color:var(--color-text-soft)">Recommended, not required: write your own tests for your course, with terms and pages from your materials, and keep them with the materials. The tests in the repository check only the generator, on made-up data.</p>
+    <div class="note"><h3>Limits for an upload</h3>Gemini allows at most 100 files and 100 MB per skill, which the build checks. Claude does not document a size limit for an upload. So test each ZIP file with your own materials before you hand it out.</div>
   </div>
   <div class="tldr"><span class="label">Done when …</span>all four answers turn out like this in every assistant and every cited page matches the PDF.</div>
   <div class="foot">{{FOOT}}</div>
@@ -424,7 +424,7 @@ warning: slides: 9 pages without text (figures or blank): 3, 17, 18, 40, 41, 52,
   <p class="kicker">Step 7</p>
   <h2><span class="num">7</span>Record the delivery</h2>
   <div class="body">
-    <p>The <code>tutor.json</code> updated by the build records which PDFs and which generator version the ZIP files came from. The ZIP files and <code>build/</code> stay in the AI-Tutor repository until you delete them after handing out.</p>
+    <p>The <code>tutor.json</code> updated by the build records which PDFs and which generator version the tutor files came from. <code>dist/</code> and <code>build/</code> stay in the AI-Tutor repository until you delete them after handing out.</p>
     <div class="cols" style="grid-template-columns:1.15fr .85fr">
       <div>
         <p style="font-size:19px"><strong>Materials in Git:</strong> commit and mark with a tag</p>
@@ -434,16 +434,16 @@ ls -l &lt;AI-Tutor&gt;/dist/vorlesungx-tutor-0.1.0-{chatgpt,claude}.zip
 shasum -a 256 &lt;AI-Tutor&gt;/dist/vorlesungx-tutor-0.1.0-{chatgpt,claude}.zip
 git tag -a Baseline-Tutor-2026-11-17 \
   -m "Deliver the tutor 0.1.0; generator &lt;commit&gt;;
-  per ZIP: name, size, sha256 …"
+  per file: name, size, sha256 …"
 git push origin main Baseline-Tutor-2026-11-17</div>
       </div>
       <div class="card">
         <h3>Without Git</h3>
-        <p style="font-size:18px;margin:0">Keep a copy of the <code>tutor.json</code> together with the delivered ZIP files.</p>
+        <p style="font-size:18px;margin:0">Keep a copy of the <code>tutor.json</code> together with the delivered tutor files.</p>
       </div>
     </div>
   </div>
-  <div class="tldr"><span class="label">Done when …</span>every handed-out ZIP file can later be traced to its PDFs. A tag is never moved or deleted.</div>
+  <div class="tldr"><span class="label">Done when …</span>every handed-out tutor file can later be traced to its PDFs. A tag is never moved or deleted.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -451,18 +451,23 @@ git push origin main Baseline-Tutor-2026-11-17</div>
 <section class="slide" aria-label="Slide 12">
   <p class="kicker">Step 8</p>
   <h2><span class="num">8</span>Hand it out to the students</h2>
-  <div class="body cols">
+  <div class="body cols" style="grid-template-columns:1.35fr .65fr">
     <div>
-      <p>Upload all files from <code>dist/</code> to your learning platform (e.g. Stud.IP, Moodle), the ZIP and the guide for each assistant:</p>
+      <p>Upload the files the build has just named to your learning platform (e.g. Stud.IP, Moodle), the tutor file and the guide for each assistant:</p>
       <ul>
         <li>ChatGPT: <code style="white-space:nowrap">&lt;slug&gt;-&lt;version&gt;-chatgpt.zip</code>, <code style="white-space:nowrap">INSTALL-&lt;slug&gt;-chatgpt.md</code></li>
         <li>Claude: <code style="white-space:nowrap">&lt;slug&gt;-&lt;version&gt;-claude.zip</code>, <code style="white-space:nowrap">INSTALL-&lt;slug&gt;-claude.md</code></li>
+        <li>Gemini, if built (18 or over): <code style="white-space:nowrap">…-gemini.zip</code>, <code style="white-space:nowrap">INSTALL-…-gemini.md</code></li>
+        <li>Chat&nbsp;AI, if built: <code style="white-space:nowrap">…-chatai.json</code>, <code style="white-space:nowrap">INSTALL-…-chatai.md</code>; and share the collection, with single members or “publicly readable”</li>
       </ul>
-      <p>The students take the version for their assistant. The guide goes as a file or as the text of the announcement. Each names its ZIP file and points to the other version if one cannot be installed.</p>
+      <p>The students take the version for their assistant. The guide goes as a file or as the text of the announcement. Each names its tutor file and points to the other versions if one cannot be installed.</p>
     </div>
-    <div class="note"><h3>Note for the students</h3>The tutor can make mistakes. Check every answer against the cited page.</div>
+    <div>
+      <div class="note"><h3>Note for the students</h3>The tutor can make mistakes. Check every answer against the cited page.</div>
+      <div class="card" style="font-size:18px;margin-top:16px"><h3>After handing out</h3>Delete <code>build/</code> and <code>dist/</code>: they contain your materials.</div>
+    </div>
   </div>
-  <div class="tldr"><span class="label">Done when …</span>ZIP files and guides are on the learning platform and the students know which version you have tested.</div>
+  <div class="tldr"><span class="label">Done when …</span>tutor files and guides are on the learning platform and the students know for which assistants you have tested the tutor.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -489,8 +494,9 @@ git push origin main Baseline-Tutor-2026-11-17</div>
         <li><span class="num">4</span><span>Leave the skill switched on, open a new conversation, ask questions</span></li>
       </ol>
     </div>
+    <p style="grid-column:1/-1;font-size:18px;margin:0"><strong>With Gemini</strong> (18 or over): upload the ZIP file on the Skills page, call it in a chat with <code>/</code>; see <code>INSTALL-&lt;slug&gt;-gemini.md</code><br><strong>With Chat&nbsp;AI</strong> (Academic Cloud): import the JSON file, switch on “Arcana Tools” with the collection; see <code>INSTALL-&lt;slug&gt;-chatai.md</code></p>
   </div>
-  <div class="tldr"><span class="label">In short</span>Every copy is private: updates do not arrive automatically, a new version is installed again. The details and other layouts of Claude (“Create and edit files”, “Customize &gt; Skills”) are in the installation guides.</div>
+  <div class="tldr"><span class="label">In short</span>Every copy is private: a new version is installed again. The details are in the installation guides.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -505,11 +511,12 @@ git push origin main Baseline-Tutor-2026-11-17</div>
       <tbody>
         <tr><td>A document</td><td>produce the new PDF, then <code>python3 build_tutor.py &lt;your-course&gt;/tutor/tutor.json</code></td></tr>
         <tr><td>A new document</td><td>add it to <code>documents</code>, then build again</td></tr>
+        <tr><td>With Chat&nbsp;AI</td><td>also replace the PDFs in the collection, then build again</td></tr>
         <tr><td>Only the template</td><td>the same with <code>--plugin-version 0.2.0</code>, so that the students can tell the versions apart</td></tr>
       </tbody>
     </table>
   </div>
-  <div class="tldr"><span class="label">In short</span>Old copies stay with the students until they install the new ZIP file.</div>
+  <div class="tldr"><span class="label">In short</span>Old copies stay with the students until they install the new version.</div>
   <div class="foot">{{FOOT}}</div>
 </section>
 
@@ -520,17 +527,18 @@ git push origin main Baseline-Tutor-2026-11-17</div>
   <div class="body cols">
     <div>
       <ul style="font-size:18px;margin:0 0 12px">
-        <li><code>SKILL.md</code>: how the tutor reads, cites and answers, in both assistants</li>
-        <li><code>skill-description/chatgpt.txt</code>, <code>claude.txt</code>: short description per assistant (Claude: at most 200 characters)</li>
+        <li><code>SKILL.md</code>: how the tutor reads, cites and answers, in all assistants</li>
+        <li><code>skill-description/chatgpt.txt</code>, <code>claude.txt</code>, <code>gemini.txt</code>: description per assistant (Claude, Gemini: max. 1,024 characters)</li>
         <li><code>plugin.*.json</code>, <code>agents/openai.*.yaml</code>: description and prompts in ChatGPT</li>
-        <li><code>INSTALL-chatgpt.*.md</code> (ChatGPT), <code>INSTALL-claude.*.md</code> (Claude): guides for the students, each <code>de</code> and <code>en</code></li>
+        <li><code>chatai-persona.*.json</code>: subtitle and greeting in Chat&nbsp;AI</li>
+        <li><code>INSTALL-chatgpt.*.md</code>, <code style="white-space:nowrap">…-claude.*.md</code>, <code style="white-space:nowrap">…-gemini.*.md</code>, <code style="white-space:nowrap">…-chatai.*.md</code>: guides for the students, each <code>de</code> and <code>en</code></li>
         <li><code>assets/icon.svg</code>: icon, per course also <code>icon</code> in the <code>tutor.json</code></li>
       </ul>
-      <div class="note"><h3>Applies to all courses</h3>Anything course-specific belongs in the course configuration, never in the template. Changes go through issue, branch and merge request, with tests on different materials; then build every course with a new <code>--plugin-version</code>. Your own copy and details: README, section “Developing and adapting”.</div>
+      <div class="note"><h3>Applies to all courses</h3>Anything course-specific belongs in the course configuration, never in the template. Changes to the template are made by the maintainers and tested on different materials; then build every course with a new <code>--plugin-version</code>. Proposals, your own copy, details: README, section “Developing and adapting”.</div>
     </div>
     <div class="card">
       <h3>Placeholders in the template</h3>
-      <p style="font-size:18px;line-height:1.9;margin:0"><code>{{course}}</code> <code>{{display_name}}</code> <code>{{author}}</code> <code>{{documents}}</code> <code>{{document_count}}</code> <code>{{date}}</code> <code>{{page_count}}</code> <code>{{plugin_version}}</code> <code>{{slug}}</code> <code>{{language}}</code> <code>{{skill_description}}</code></p>
+      <p style="font-size:18px;line-height:1.9;margin:0"><code>{{slug}}</code> <code>{{course}}</code> <code>{{display_name}}</code> <code>{{author}}</code> <code>{{date}}</code> <code>{{page_count}}</code> <code>{{documents}}</code> <code>{{document_count}}</code> <code>{{plugin_version}}</code> <code>{{skill_description}}</code> <code>{{references_layout}}</code> <code>{{references_hint}}</code> <code>{{language}}</code> <code>{{zip_name}}</code> <code>{{chatai_arcana}}</code> <code>{{chatai_model_name}}</code></p>
       <p style="font-size:16px;margin:10px 0 0">An unknown placeholder stops the build; a new one needs a value in <code>build_tutor.py</code>.</p>
     </div>
   </div>
@@ -545,15 +553,15 @@ git push origin main Baseline-Tutor-2026-11-17</div>
     <table style="font-size:16px">
       <thead><tr><th scope="col" style="width:38%">Message or observation</th><th scope="col">Cause and remedy</th></tr></thead>
       <tbody>
-        <tr><td><code>No PDF for …</code></td><td>enter the document’s <code>path</code> in the <code>tutor.json</code> or pass <code>--pdf &lt;id&gt;=&lt;file&gt;</code></td></tr>
-        <tr><td><code>pdftotext not found</code> · <code>No module named 'pypdf'</code></td><td><code>brew install poppler</code> (Linux: <code>apt install poppler-utils</code>) · <code>python3 -m pip install pypdf</code></td></tr>
+        <tr><td><code>no PDF for …</code></td><td>enter the document’s <code>path</code> in the <code>tutor.json</code> or pass <code>--pdf &lt;id&gt;=&lt;file&gt;</code></td></tr>
+        <tr><td><code>pdftotext not found</code> · <code>pypdf not found</code></td><td><code>brew install poppler</code> (Linux: <code>sudo apt install poppler-utils</code>) · <code>python3 -m pip install pypdf</code></td></tr>
         <tr><td><code>missing slug, …</code> · <code>… without " and \</code></td><td>a required key is missing or a value is invalid; <code>course</code>, <code>display_name</code>, <code>author</code>: one line without <code>"</code> and <code>\</code>, typographic “…” are fine</td></tr>
-        <tr><td><code>… may have at most 64</code> · <code>… at most 200 are allowed</code></td><td>limits of the Claude skill: shorten the <code>slug</code>, or <code>course</code> and <code>author</code> together to about 68 characters, or take <code>claude</code> out of <code>targets</code></td></tr>
+        <tr><td><code>… may have at most 64</code> · <code>… at most 1024 are allowed</code></td><td>limits of a Claude or Gemini skill: shorten the <code>slug</code>, or <code>course</code> and <code>author</code>, or take the target out of <code>targets</code></td></tr>
         <tr><td><code>pages have no text … run OCR</code></td><td>scanned PDF: <code>ocrmypdf --language deu+eng in.pdf out.pdf</code>, then build again</td></tr>
         <tr><td><code>warning: search: only … (expected …)</code></td><td>weak search: add bookmarks or numbered headings, check the OCR</td></tr>
         <tr><td><code>warning: … uncommitted changes</code></td><td>template or build script changed locally: commit and build again, or the recorded generator version does not describe the build</td></tr>
         <tr><td>Page numbers differ from the print</td><td>page labels missing or duplicated (warning): in LaTeX <code>hyperref</code>, <code>\mainmatter</code></td></tr>
-        <tr><td>“Plugin Creator” missing for students</td><td>not available in every ChatGPT account: then take the Claude version</td></tr>
+        <tr><td>“Plugin Creator” missing for students</td><td>not available in every ChatGPT account: then take another version</td></tr>
       </tbody>
     </table>
   </div>

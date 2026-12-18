@@ -17,4 +17,4 @@ Das ist eine Anweisung an Claude, keine technische Sperre: Claude kann sich in e
 
 Du erhältst eine eigene, private Kopie. Neue Versionen der Unterlagen oder des Tutors kommen nicht automatisch bei dir an; folge den Hinweisen der Lehrenden, wenn eine neue Version bereitsteht. Lade dann die neue ZIP-Datei hoch und entferne oder ersetze den alten Skill.
 
-Ist „Code execution and file creation“ (oder „Create and edit files“) in deinem Konto nicht eingeschaltet, funktioniert der Tutor nicht. In Konten von Organisationen (Team oder Enterprise) können Administratoren das Hochladen von Skills abgeschaltet haben; dann lässt sich der Tutor auf diesem Weg nicht installieren. Nimm in diesem Fall die ChatGPT-Fassung, falls die Lehrenden sie bereitstellen.
+Ist „Code execution and file creation“ (oder „Create and edit files“) in deinem Konto nicht eingeschaltet, funktioniert der Tutor nicht. In Konten von Organisationen (Team oder Enterprise) können Administratoren das Hochladen von Skills abgeschaltet haben; dann lässt sich der Tutor auf diesem Weg nicht installieren. Nimm in diesem Fall die Fassung für ChatGPT, Gemini oder Chat AI, falls die Lehrenden eine bereitstellen.

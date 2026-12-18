@@ -21,4 +21,4 @@ Das ist eine Anweisung an ChatGPT, keine technische Sperre: ChatGPT kann sich in
 
 Du erhältst eine eigene, private Kopie. Neue Versionen der Unterlagen oder des Tutors kommen nicht automatisch bei dir an; folge den Hinweisen der Lehrenden, wenn eine neue Version bereitsteht. Wiederhole dann die Installation mit der neuen ZIP-Datei, entferne oder ersetze das alte Plugin und nutze die neue Version.
 
-Ist der „Plugin Creator“ in deinem Konto nicht verfügbar, lässt sich der Tutor auf diesem Weg nicht installieren. Nimm dann die Claude-Fassung, falls die Lehrenden sie bereitstellen.
+Ist der „Plugin Creator“ in deinem Konto nicht verfügbar, lässt sich der Tutor auf diesem Weg nicht installieren. Nimm dann die Fassung für Claude, Gemini oder Chat AI, falls die Lehrenden eine bereitstellen.

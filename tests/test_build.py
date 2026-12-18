@@ -227,6 +227,7 @@ class Languages(unittest.TestCase):
             if src.is_file() and m:
                 found.setdefault(src.parent / (m['stem'] + m['ext']), set()).add(m['language'])
         self.assertIn(bt.TEMPLATE / 'plugin.json', found)
+        self.assertIn(bt.TEMPLATE / f'{bt.PERSONA}.json', found)
         for target in bt.TARGETS:
             self.assertIn(bt.TEMPLATE / f'{bt.GUIDES[target]}.md', found, target)
         for name, languages in found.items():
@@ -250,7 +251,7 @@ class Languages(unittest.TestCase):
 
 VALUES = {'slug': 'x-tutor', 'course': 'VorlesungX', 'display_name': 'X Tutor', 'author': 'A. Muster',
           'date': '01.01.2026', 'page_count': 3, 'plugin_version': '0.1.0', 'documents': '- x',
-          'document_count': 1, 'language': 'en'}
+          'document_count': 1, 'language': 'en', 'chatai_arcana': 'jdoe/vorlesungx', 'chatai_model_name': 'Model X'}
 
 
 class Targets(unittest.TestCase):
@@ -273,14 +274,19 @@ class Targets(unittest.TestCase):
     def test_targets_default_and_validation(self):
         self.assertEqual(bt.load_config(self.config())['targets'], ['chatgpt', 'claude'])
         self.assertEqual(bt.load_config(self.config(targets=['claude']))['targets'], ['claude'])
-        for bad, word in (([], 'non-empty'), ('claude', 'non-empty'), (['gemini'], 'gemini'),
+        self.assertEqual(bt.load_config(self.config(targets=['gemini']))['targets'], ['gemini'])
+        self.assertEqual(bt.load_config(self.config(targets=list(bt.TARGETS), chatai={'arcana': 'jdoe/x'}))['targets'],
+                         list(bt.TARGETS))
+        self.assertNotIn('gemini', bt.DEFAULTS['targets'])
+        self.assertNotIn('chatai', bt.DEFAULTS['targets'])
+        for bad, word in (([], 'non-empty'), ('claude', 'non-empty'), (['copilot'], 'copilot'),
                           (['claude', 'claude'], 'twice')):
             with self.assertRaises(SystemExit) as ctx:
                 bt.load_config(self.config(targets=bad))
             self.assertIn(word, str(ctx.exception))
 
     def test_skill_description_is_one_line(self):
-        for target in bt.TARGETS:
+        for target in bt.SKILL_TARGETS:
             self.assertTrue((bt.DESCRIPTIONS / f'{target}.txt').is_file(), target)
             text = bt.skill_description(target, VALUES)  # render stops on an unknown placeholder
             self.assertNotIn('\n', text)
@@ -295,8 +301,8 @@ class Targets(unittest.TestCase):
         self.assertEqual(bt.claude_description({'slug': 'x' * 64}, VALUES),
                          bt.skill_description('claude', VALUES))
         with self.assertRaises(SystemExit) as ctx:
-            bt.claude_description({'slug': 'x-tutor'}, {**VALUES, 'course': 'Y' * 300})
-        self.assertIn('200', str(ctx.exception))
+            bt.claude_description({'slug': 'x-tutor'}, {**VALUES, 'course': 'Y' * 1100})
+        self.assertIn('1024', str(ctx.exception))
         base = len(bt.skill_description('claude', {**VALUES, 'course': 'Y'}))
         exact = {**VALUES, 'course': 'Y' * (bt.CLAUDE_MAX_DESCRIPTION - base + 1)}
         self.assertEqual(len(bt.claude_description({'slug': 'x-tutor'}, exact)), bt.CLAUDE_MAX_DESCRIPTION)
@@ -347,10 +353,13 @@ class Targets(unittest.TestCase):
         for language in bt.LANGUAGES:
             values = {**VALUES, 'language': language}
             for target, name, head in (('chatgpt', 'INSTALL-x-tutor-chatgpt.md', '# Installation in ChatGPT:'),
-                                       ('claude', 'INSTALL-x-tutor-claude.md', '# Installation in Claude:')):
+                                       ('claude', 'INSTALL-x-tutor-claude.md', '# Installation in Claude:'),
+                                       ('gemini', 'INSTALL-x-tutor-gemini.md', '# Installation in Gemini:'),
+                                       ('chatai', 'INSTALL-x-tutor-chatai.md', '# Installation in Chat AI:')):
                 for version in ('0.1.0', '0.1.0-dry-run'):
                     zip_file = bt.zip_name('x-tutor', version, target)
-                    self.assertEqual(zip_file, f'x-tutor-{version}-{target}.zip')
+                    extension = '.json' if target == 'chatai' else '.zip'
+                    self.assertEqual(zip_file, f'x-tutor-{version}-{target}{extension}')
                     path = bt.write_guide({'slug': 'x-tutor'}, values, target, zip_file)
                     self.assertEqual(path, bt.DIST / name)
                     text = path.read_text(encoding='utf-8')
@@ -372,6 +381,8 @@ class Targets(unittest.TestCase):
         self.assertEqual(set(bt.TARGET_SUFFIX), set(bt.TARGETS))
         self.assertEqual(set(bt.GUIDES), set(bt.TARGETS))
         self.assertEqual(set(bt.TARGET_NAMES), set(bt.TARGETS))
+        self.assertEqual(set(bt.TARGET_EXTENSION), set(bt.TARGETS))
+        self.assertEqual(set(bt.TARGETS), set(bt.SKILL_TARGETS) | {'chatai'})
         self.assertEqual(len(set(bt.TARGET_SUFFIX.values())), len(bt.TARGETS))
         self.assertEqual(len(set(bt.GUIDES.values())), len(bt.TARGETS))
         for target in bt.TARGETS:
@@ -476,6 +487,316 @@ class Targets(unittest.TestCase):
         with self.assertRaises(SystemExit) as ctx:
             bt.check_zip(target, 'x-tutor', corpus)
         self.assertIn('missing', str(ctx.exception))
+
+
+def made_up_document(count):
+    """Data of a made-up document of count pages, as read_document returns it."""
+    texts = [f'Mondgras {n}\nDas Blubberfeld {n} trägt Quarzlinge.\nSeite {n}\n' for n in range(1, count + 1)]
+    return {'texts': texts, 'per_page': [(None, [], None)] * count, 'headings': [f'Mondgras {n}' for n in range(1, count + 1)],
+            'printed': [str(n) for n in range(1, count + 1)], 'roles': ['content'] * count, 'labels': [str(n) for n in range(1, count + 1)],
+            'labels_defined': True, 'unnumbered': 0, 'content': 0, 'sections': [], 'date': '01.12.2026'}
+
+
+class Gemini(unittest.TestCase):
+    CFG = {'slug': 'x-tutor', 'icon': None, 'course': 'VorlesungX', 'author': 'A. Muster', 'toc_heading': None}
+
+    def setUp(self):
+        self.saved = bt.BUILD, bt.DIST
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        bt.BUILD, bt.DIST = self.root / 'build', self.root / 'dist'
+        self.addCleanup(self.restore)
+
+    def restore(self):
+        bt.BUILD, bt.DIST = self.saved
+
+    def build(self, pages=12, documents=1):
+        """Plugin and Gemini skill of a made-up course: the steps of main() without PDF reading."""
+        plugin = bt.render_template(self.CFG, {**VALUES, 'language': 'de'})
+        skill = plugin / 'skills' / 'x-tutor'
+        docs, data, items, documents_ = [], {}, [], []
+        for k in range(documents):
+            doc = {'id': f'teil-{k + 1}', 'title': f'Teil {k + 1}', 'pdf_name': f'teil-{k + 1}.pdf'}
+            pdf = self.root / doc['pdf_name']
+            pdf.write_bytes(b'%PDF made up ' + bytes([k]))
+            d = {**made_up_document(pages), 'pdf': pdf, 'sha256': hashlib.sha256(pdf.read_bytes()).hexdigest()}
+            docs.append(doc)
+            data[doc['id']] = d
+            items += bt.write_document(skill, doc, d)
+            documents_.append({'id': doc['id'], 'title': doc['title'], 'pdf_name': doc['pdf_name'], 'version': d['date'],
+                               'sha256': d['sha256'], 'page_count': pages, 'sections': []})
+        corpus = {'course': 'VorlesungX', 'author': 'A. Muster', 'documents': documents_, 'pages': items}
+        bt.write_references(skill / 'references', corpus, bt.source_index(self.CFG, docs, data, items))
+        description = bt.gemini_description(self.CFG, VALUES)
+        folder, gemini_corpus = bt.render_gemini(self.CFG, {**VALUES, 'language': 'de'}, skill, description, docs, data,
+                                                 corpus)
+        return skill, folder, gemini_corpus, docs, data
+
+    def test_zip_has_the_skill_in_its_root_and_bundled_page_extracts(self):
+        skill, folder, corpus, docs, data = self.build()
+        bt.check_gemini(bt.zip_files(folder, '', docs, data))
+        target, count = bt.build_zip(self.root / 'g.zip', folder, bt.skill_in_zip(self.CFG, 'gemini'), docs, data)
+        with zipfile.ZipFile(target) as z:
+            names = sorted(z.namelist())
+        self.assertEqual(names, ['SKILL.md', 'assets/teil-1.pdf', 'references/corpus.json', 'references/source-index.md',
+                                 'references/teil-1.md', 'scripts/search_notes.py'])
+        self.assertEqual(count, len(names))
+        self.assertEqual(corpus['pages'][2]['path'], 'references/teil-1.md#pdf-003')
+        self.assertIn('[Read page](teil-1.md#pdf-003)', (folder / 'references' / 'source-index.md').read_text(encoding='utf-8'))
+        sys.dont_write_bytecode = True
+        bodies = [p['body'] for p in bt.load_search(skill).load(skill)[1]]
+        bt.check_zip(target, '', corpus, bodies)
+        with self.assertRaises(SystemExit) as ctx:
+            bt.check_zip(target, '', corpus, bodies[1:])
+        self.assertIn('search', str(ctx.exception))
+
+    def test_file_count_does_not_grow_with_pages(self):
+        _, folder, _, docs, data = self.build(pages=130)
+        files = bt.zip_files(folder, '', docs, data)
+        self.assertLess(len(files), bt.GEMINI_MAX_FILES)
+        self.assertEqual(len(files), 6)
+        self.assertEqual((folder / 'references' / 'teil-1.md').read_text(encoding='utf-8').count('<a id="pdf-'), 131)
+
+    def test_too_many_files_or_bytes_stop_the_build(self):
+        _, folder, _, docs, data = self.build(pages=2, documents=49)
+        with self.assertRaises(SystemExit) as ctx:
+            bt.check_gemini(bt.zip_files(folder, '', docs, data))
+        self.assertIn('102 files', str(ctx.exception))
+        self.assertIn('at most 100 files', str(ctx.exception))
+        with self.assertRaises(SystemExit) as ctx:
+            bt.gemini_limits(10, bt.GEMINI_MAX_BYTES + 1, at_least=True)
+        self.assertIn('at least 10 files and 100.0 MB', str(ctx.exception))
+        bt.gemini_limits(bt.GEMINI_MAX_FILES, bt.GEMINI_MAX_BYTES)
+
+    def test_only_accepted_file_types(self):
+        bt.gemini_file_types(['SKILL.md', 'assets/a.PDF', 'scripts/s.py', 'references/c.json'])
+        for bad in ('assets/icon.png', 'scripts/__pycache__/s.py', 'scripts/s.pyc', 'LICENSE'):
+            with self.assertRaises(SystemExit) as ctx:
+                bt.gemini_file_types(['SKILL.md', bad])
+            self.assertIn(bad, str(ctx.exception))
+
+    def test_name_and_description_rules(self):
+        description = bt.gemini_description(self.CFG, VALUES)
+        self.assertEqual(description, bt.skill_description('gemini', VALUES))
+        self.assertLessEqual(len(description), bt.GEMINI_MAX_DESCRIPTION)
+        self.assertEqual(bt.gemini_description({'slug': 'x' * 64}, VALUES), description)
+        for slug in ('x' * 65, 'X-Tutor', 'x_tutor'):
+            with self.assertRaises(SystemExit) as ctx:
+                bt.gemini_description({'slug': slug}, VALUES)
+            self.assertIn('Gemini skill name', str(ctx.exception))
+        with self.assertRaises(SystemExit) as ctx:
+            bt.gemini_description(self.CFG, {**VALUES, 'course': 'Y' * 1100})
+        self.assertIn('1024', str(ctx.exception))
+
+    def test_skill_md_describes_the_layout_of_its_target(self):
+        skill, folder, _, _, _ = self.build()
+        values = {**VALUES, 'language': 'de'}
+        claude = bt.render_claude(self.CFG, values, skill, bt.claude_description(self.CFG, values))
+        bundled, single = bt.LAYOUT_TEXT['bundled'], bt.LAYOUT_TEXT['pages']
+        gemini = (folder / 'SKILL.md').read_text(encoding='utf-8')
+        self.assertIn(bundled['references_layout'], gemini)
+        self.assertIn(bundled['references_hint'], gemini)
+        self.assertNotIn(single['references_layout'], gemini)
+        self.assertIn('description: ' + bt.skill_description('gemini', values) + '\n', gemini)
+        for path in (skill / 'SKILL.md', claude / 'SKILL.md'):
+            text = path.read_text(encoding='utf-8')
+            self.assertIn('`references/<Kennung>/` enthält seitenweise Textauszüge der Originale, jeweils mit', text)
+            self.assertIn('darin suchen.\n4. ', text)
+            self.assertNotIn(bundled['references_layout'], text)
+            self.assertNotIn('<a id=', text)
+        self.assertFalse((folder / 'agents').exists())
+        self.assertFalse((folder / 'references' / 'teil-1').exists())
+
+
+class Variants(unittest.TestCase):
+    """Marker blocks in template texts and the instructions of the skill targets, which they must not change."""
+    SKILL = bt.TEMPLATE / 'skills' / '{{slug}}' / 'SKILL.md'
+    # SHA-256 of the instructions of the skill targets (SKILL.md without the Chat AI parts, placeholders not
+    # replaced). It guards them against changes made for Chat AI: change it only when the instructions of ChatGPT,
+    # Claude and Gemini are changed on purpose (then rebuild every course with a new --plugin-version).
+    SKILL_SHA256 = '64c0ab03d8ac3b9b5a4b3a09624d2327f3e46152ebf27cff8a5f45dabd9bd434'
+
+    def test_blocks_are_kept_or_removed_with_their_lines(self):
+        text = 'a\n<!-- only: skill -->\nb\n<!-- end -->\n<!-- only: chatai -->\nc\n<!-- end -->\nd\n'
+        self.assertEqual(bt.select_variant(text, 'skill'), 'a\nb\nd\n')
+        self.assertEqual(bt.select_variant(text, 'chatai'), 'a\nc\nd\n')
+        self.assertEqual(bt.select_variant('no markers\n<!-- other -->', 'chatai'), 'no markers\n<!-- other -->')
+
+    def test_malformed_blocks_stop(self):
+        for text, word in (('<!-- only: skill -->\na\n', 'not closed'), ('a\n<!-- end -->\n', 'closes no block'),
+                           ('<!-- only: copilot -->\n<!-- end -->\n', 'unknown variant'),
+                           ('<!-- only: skill -->\n<!-- only: chatai -->\n<!-- end -->\n', 'inside another')):
+            with self.assertRaises(SystemExit) as ctx:
+                bt.select_variant(text, 'skill')
+            self.assertIn(word, str(ctx.exception))
+
+    def test_instructions_of_the_skill_targets_are_unchanged(self):
+        text = self.SKILL.read_text(encoding='utf-8')
+        # resolved independently of select_variant: Chat AI blocks out, marker lines of skill blocks out
+        resolved = re.sub(r'<!-- only: chatai -->\n.*?<!-- end -->\n', '', text, flags=re.S)
+        resolved = re.sub(r'^(<!-- only: skill -->|<!-- end -->)\n', '', resolved, flags=re.M)
+        skill = bt.skill_template('skill')
+        self.assertEqual(skill, resolved)
+        self.assertTrue(skill.startswith('---\nname: {{slug}}\n'))
+        self.assertEqual(hashlib.sha256(skill.encode('utf-8')).hexdigest(), self.SKILL_SHA256)
+
+    def test_rendered_skill_md_has_no_markers(self):
+        saved = bt.BUILD, bt.DIST
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                bt.BUILD, bt.DIST = Path(tmp) / 'build', Path(tmp) / 'dist'
+                cfg = {'slug': 'x-tutor', 'icon': None}
+                plugin = bt.render_template(cfg, VALUES)
+                skill = plugin / 'skills' / 'x-tutor'
+                claude = bt.render_claude(cfg, VALUES, skill, bt.claude_description(cfg, VALUES))
+                expected = bt.render(bt.skill_template('skill'), {
+                    **bt.LAYOUT_TEXT['pages'], **VALUES,
+                    'skill_description': bt.frontmatter_value(bt.skill_description('chatgpt', VALUES))})
+                self.assertEqual((skill / 'SKILL.md').read_text(encoding='utf-8'), expected)
+                for path in plugin.rglob('*'):
+                    if path.is_file() and path.suffix in bt.TEXT_SUFFIXES:
+                        self.assertNotIn('<!-- only:', path.read_text(encoding='utf-8'), path)
+                self.assertNotIn('<!-- only:', (claude / 'SKILL.md').read_text(encoding='utf-8'))
+                self.assertFalse(any(p.name.startswith(bt.PERSONA) for p in plugin.rglob('*')))
+        finally:
+            bt.BUILD, bt.DIST = saved
+
+    def test_every_template_renders_with_and_without_chatai(self):
+        for chatai in (None, {'arcana': 'jdoe/x'}):
+            values = {**VALUES, **bt.chatai_values({'chatai': chatai}), **bt.LAYOUT_TEXT['pages'],
+                      'skill_description': 'd', 'zip_name': 'z'}
+            for src in bt.TEMPLATE.rglob('*'):
+                if src.is_file() and src.suffix in bt.TEXT_SUFFIXES and '__pycache__' not in src.parts:
+                    for variant in bt.VARIANTS:
+                        bt.render(bt.select_variant(src.read_text(encoding='utf-8'), variant), values)
+
+
+class ChatAI(unittest.TestCase):
+    def setUp(self):
+        self.saved = bt.BUILD, bt.DIST, bt.TEMPLATE
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        bt.BUILD, bt.DIST = self.root / 'build', self.root / 'dist'
+        self.addCleanup(self.restore)
+
+    def restore(self):
+        bt.BUILD, bt.DIST, bt.TEMPLATE = self.saved
+
+    def config(self, **extra):
+        path = self.root / 'tutor.json'
+        path.write_text(json.dumps({'slug': 'x-tutor', 'course': 'VorlesungX', 'display_name': 'X Tutor',
+                                    'author': 'A. Muster', 'plugin_version': '0.1.0', 'pdf_name': 'x.pdf', **extra}),
+                        encoding='utf-8')
+        return path
+
+    def test_configuration(self):
+        cfg = bt.load_config(self.config(targets=['chatai'], chatai={'arcana': 'jdoe/vorlesungx'}))
+        self.assertEqual(cfg['chatai'], {'arcana': 'jdoe/vorlesungx'})  # no defaults added to the configuration
+        self.assertEqual(bt.chatai_values(cfg), {'chatai_arcana': 'jdoe/vorlesungx',
+                                                 'chatai_model_name': bt.CHATAI_DEFAULTS['model_name']})
+        cfg = bt.load_config(self.config(chatai={'arcana': 'jdoe/x', 'model': 'm', 'model_name': 'M'}))
+        self.assertEqual(cfg['targets'], ['chatgpt', 'claude'])  # the key without the target is allowed
+        self.assertEqual(bt.chatai_values(cfg)['chatai_model_name'], 'M')
+        self.assertEqual(bt.chatai_values(bt.load_config(self.config())),
+                         {'chatai_arcana': '', 'chatai_model_name': ''})
+        for chatai, word in ((None, 'needs the collection'), ({}, 'needs the collection'),
+                             ({'model': 'm'}, 'needs the collection'), ('jdoe/x', 'object'),
+                             ({'arcana': 'jdoe/x', 'colour': 'red'}, 'colour'), ({'arcana': 5}, 'chatai.arcana'),
+                             ({'arcana': 'jdoe/x', 'model_name': 'two\nlines'}, 'chatai.model_name'),
+                             ({'arcana': 'jdoe/x', 'model': ''}, 'chatai.model')):
+            extra = {} if chatai is None else {'chatai': chatai}
+            with self.assertRaises(SystemExit) as ctx:
+                bt.load_config(self.config(targets=['chatai'], **extra))
+            self.assertIn(word, str(ctx.exception))
+        for arcana in ('jdoe', 'jdoe/', '/x', 'jdoe/x/y', 'j doe/x', 'jdoe/x '):
+            with self.assertRaises(SystemExit) as ctx:
+                bt.load_config(self.config(targets=['chatai'], chatai={'arcana': arcana}))
+            self.assertIn('<owner>/<name>', str(ctx.exception))
+
+    def build(self, language='de', documents=1):
+        cfg = {'slug': 'x-tutor', 'display_name': 'X Tutor', 'chatai': {'arcana': 'jdoe/vorlesungx'}}
+        values = {**VALUES, 'language': language, **bt.chatai_values(cfg)}
+        docs, data = [], {}
+        for k in range(documents):
+            doc = {'id': f'teil-{k + 1}', 'title': f'Teil {k + 1}', 'pdf_name': f'teil-{k + 1}.pdf'}
+            docs.append(doc)
+            data[doc['id']] = made_up_document(1 + k)
+        path = bt.DIST / bt.zip_name('x-tutor', '0.1.0-dry-run', 'chatai')
+        length = bt.write_persona(cfg, values, docs, data, path)
+        return path, length, json.loads(path.read_text(encoding='utf-8'))
+
+    def test_persona(self):
+        path, length, persona = self.build(documents=2)
+        self.assertEqual(path, bt.DIST / 'x-tutor-0.1.0-dry-run-chatai.json')
+        self.assertEqual(list(persona), ['title', 'subtitle', 'model-name', 'model', 'temperature', 'top_p',
+                                         'enable_tools', 'tools', 'arcana', 'messages'])
+        self.assertEqual(persona['title'], 'X Tutor')
+        self.assertEqual((persona['model'], persona['model-name']),
+                         (bt.CHATAI_DEFAULTS['model'], bt.CHATAI_DEFAULTS['model_name']))
+        self.assertEqual((persona['temperature'], persona['top_p'], persona['enable_tools']), (0.2, 0.5, True))
+        self.assertEqual(list(persona['tools']), list(bt.CHATAI_TOOLS))
+        self.assertEqual({k for k, v in persona['tools'].items() if v}, {'arcana_tools', 'browser_storage'})
+        self.assertEqual(persona['arcana'], {'id': 'jdoe/vorlesungx'})
+        self.assertEqual([m['role'] for m in persona['messages']], ['system', 'info'])
+        prompt = persona['messages'][0]['content']
+        self.assertEqual(length, len(prompt))
+        self.assertIn('- `teil-1.pdf`: Teil 1, Stand 01.12.2026, 1 PDF-Seite\n- `teil-2.pdf`: Teil 2, Stand 01.12.2026, '
+                      '2 PDF-Seiten\n', prompt)
+        self.assertTrue(prompt.startswith('# X Tutor\n\n## Rolle'))
+        self.assertIn('Arcana-Sammlung `jdoe/vorlesungx`', prompt)
+        self.assertEqual(prompt, (bt.BUILD / 'x-tutor' / 'chatai' / 'system-prompt.md').read_text(encoding='utf-8'))
+        self.assertIn('"title": "X Tutor"', path.read_text(encoding='utf-8'))  # indent 2, UTF-8 as text
+
+    def test_instructions_name_nothing_of_the_skill(self):
+        _, _, persona = self.build()
+        prompt = persona['messages'][0]['content']
+        for word in bt.CHATAI_FORBIDDEN + ('<!--', '{{', '---\nname:', 'Kennung', '`toc`'):
+            self.assertNotIn(word, prompt)
+        skill = bt.render(bt.skill_template('skill'), {**VALUES, **bt.LAYOUT_TEXT['pages'], 'skill_description': 'd'})
+        # the parts both share keep their wording
+        for heading in re.findall(r'^## .+$', skill, flags=re.M):
+            self.assertIn(heading, prompt)
+        self.assertIn(skill.split('## Qualitätsprüfung', 1)[1], prompt)
+
+    def test_persona_texts_in_both_languages(self):
+        for language, words in (('de', ('VorlesungX', 'jdoe/vorlesungx', 'schalte', 'angewiesen')),
+                                ('en', ('VorlesungX', 'jdoe/vorlesungx', 'switch on', 'instructed'))):
+            _, _, persona = self.build(language)
+            text = persona['subtitle'] + ' ' + persona['messages'][1]['content']
+            for word in words:
+                self.assertIn(word, text, language)
+            self.assertNotIn('{{', text)
+        self.assertNotEqual(self.build('de')[2]['subtitle'], self.build('en')[2]['subtitle'])
+
+    def test_skill_words_in_the_instructions_stop_the_build(self):
+        bt.TEMPLATE = self.root / 'template'
+        (bt.TEMPLATE / 'skills' / '{{slug}}').mkdir(parents=True)
+        for text, word in (('see references/x.md\n', 'references/'),
+                           ('<!-- only: chatai -->\nrun search_notes\n<!-- end -->\n', 'search_notes')):
+            (bt.TEMPLATE / 'skills' / '{{slug}}' / 'SKILL.md').write_text(text, encoding='utf-8')
+            with self.assertRaises(SystemExit) as ctx:
+                bt.chatai_instructions(VALUES, [], {})
+            self.assertIn(word, str(ctx.exception))
+
+    def test_check_persona(self):
+        path, _, persona = self.build()
+        listing = '- `teil-1.pdf`: Teil 1, Stand 01.12.2026, 1 PDF-Seite'
+        self.assertGreater(bt.check_persona(path, 'jdoe/vorlesungx', listing), 1000)
+        for change, word in ((lambda p: p.pop('model'), 'lacks model'),
+                             (lambda p: p['messages'].pop(0), 'system prompt'),
+                             (lambda p: p.update(arcana={'id': 'other/x'}), 'collection'),
+                             (lambda p: p['messages'][0].update(content='# X'), 'list of documents')):
+            broken = json.loads(json.dumps(persona))
+            change(broken)
+            path.write_text(json.dumps(broken), encoding='utf-8')
+            with self.assertRaises(SystemExit) as ctx:
+                bt.check_persona(path, 'jdoe/vorlesungx', listing)
+            self.assertIn(word, str(ctx.exception))
+        path.write_text('{', encoding='utf-8')
+        with self.assertRaises(SystemExit):
+            bt.check_persona(path, 'jdoe/vorlesungx', listing)
 
 
 class SkillContract(unittest.TestCase):

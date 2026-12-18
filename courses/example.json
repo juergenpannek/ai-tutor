@@ -4,9 +4,9 @@
   "display_name": "VorlesungX Tutor",
   "author": "Jane Doe",
   "documents": [
-    {"id": "notes", "title": "Lecture notes", "pdf_name": "vorlesungx.pdf", "path": "../notes/vorlesungx.pdf"},
-    {"id": "slides", "title": "Slides of all units", "pdf_name": "vorlesungx-slides.pdf", "path": "../slides/all-units.pdf"},
-    {"id": "exercises", "title": "Exercise sheets with solutions", "pdf_name": "vorlesungx-exercises.pdf", "path": "../exercises/all-sheets.pdf"}
+    {"id": "notes", "title": "Lecture notes", "pdf_name": "vorlesungx-notes.pdf", "path": "../notes/vorlesungx.pdf"},
+    {"id": "slides", "title": "Slides", "pdf_name": "vorlesungx-slides.pdf", "path": "../slides/all.pdf"},
+    {"id": "exercises", "title": "Exercise sheets with solutions", "pdf_name": "vorlesungx-exercises.pdf", "path": "../exercises/all.pdf"}
   ],
   "check_query": "TermX",
   "targets": ["chatgpt", "claude"],

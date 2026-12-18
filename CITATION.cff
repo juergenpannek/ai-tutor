@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+title: "AI-Tutor: a generator for document-bound course tutors"
+abstract: >-
+  Builds a tutor for ChatGPT (a plugin), for Claude (a skill) and optionally
+  for Gemini (a skill) and Chat AI of the Academic Cloud (a persona) from the
+  materials of any course (lecture notes, slide decks, exercise sheets, manuals).
+  The tutor is instructed to answer the students' questions only from these
+  materials and to cite document, section and page.
+authors:
+  - family-names: Pannek
+    given-names: Jürgen
+    affiliation: "Technische Universität Braunschweig, Institute for Intermodal Transport and Logistic Systems"
+repository-code: "https://github.com/juergenpannek/ai-tutor"
+license: MIT
+version: "release-2026-12-18"
+date-released: "2026-12-18"
+keywords:
+  - teaching
+  - higher education
+  - tutor
+  - large language models
+  - ChatGPT
+  - Claude
+  - Gemini
+  - Chat AI

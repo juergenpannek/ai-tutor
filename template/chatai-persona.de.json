@@ -1,0 +1,4 @@
+{
+  "subtitle": "Dokumentgebundener Tutor zu {{course}} von {{author}}",
+  "info": "Hallo, ich bin der Tutor zu {{course}}. Ich bin angewiesen, Fragen nur anhand der freigegebenen Unterlagen zu beantworten und Fundstellen zu nennen. Damit ich die Unterlagen durchsuchen kann, schalte bitte unter den Werkzeugen „Arcana Tools“ ein und füge die Sammlung {{chatai_arcana}} hinzu."
+}

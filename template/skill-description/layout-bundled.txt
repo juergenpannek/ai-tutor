@@ -1,0 +1,2 @@
+`references/<Kennung>.md` enthält die Textauszüge der Originale, Seite für Seite hintereinander
+In `references/<Kennung>.md` beginnt jede Seite mit einer Zeile `<a id="pdf-NNN"></a>` (NNN: PDF-Seitenposition, mindestens dreistellig, z. B. `pdf-007`), auf die ihre Kopfzeilen und ihr Text folgen.

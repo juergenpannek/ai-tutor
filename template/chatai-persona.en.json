@@ -1,0 +1,4 @@
+{
+  "subtitle": "Document-bound tutor for {{course}} by {{author}}",
+  "info": "Hello, I am the tutor for {{course}}. I am instructed to answer questions only from the approved course materials and to cite where I found the answer. So that I can search the materials, please switch on “Arcana Tools” under the tools and add the collection {{chatai_arcana}}."
+}
